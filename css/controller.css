@@ -1,0 +1,442 @@
+/* Tethered High - phone controller
+   System fonts only. Written for older embedded browsers (Chrome 61+), so no
+   conic-gradient, flex gap, aspect-ratio, inset, clamp() or min()/max(). */
+
+:root {
+  --navy: #14213f;
+  --navy-deep: #0d1730;
+  --navy-line: #2f4373;
+  --chalk: #f4f1e6;
+  --chalk-dim: #a9b4d0;
+  --player: #a9b4d0;
+  --tension: #4fe0f5;
+  --btn: 110px;
+  --stick: 130px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--chalk);
+  font-family: "Trebuchet MS", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+[hidden] { display: none !important; }
+
+#app {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- HUD: a sailor-collar strip with the two classic stripes ---------- */
+
+.hud {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 14px 6px;
+  padding-left: calc(14px + env(safe-area-inset-left, 0px));
+  padding-right: calc(14px + env(safe-area-inset-right, 0px));
+  background: var(--navy-deep);
+  border-bottom: 2px solid var(--chalk);
+}
+
+.hud::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 3px;
+  height: 2px;
+  background: var(--chalk);
+}
+
+.badge {
+  flex: none;
+  width: 48px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--player);
+  color: #10182c;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 36px;
+  text-align: center;
+}
+
+.portrait { flex: none; width: 40px; height: 40px; margin-left: 8px; border-radius: 8px; overflow: hidden; }
+.portrait svg { display: block; width: 100%; height: 100%; }
+
+.identity { flex: 1 1 auto; min-width: 0; margin: 0 14px; }
+
+.identity-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 17px;
+}
+
+.name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.hp-text {
+  flex: none;
+  margin-left: 10px;
+  color: var(--chalk-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.hp {
+  position: relative;
+  height: 13px;
+  border-radius: 7px;
+  background: #263662;
+  overflow: hidden;
+}
+
+.hp-lag, .hp-fill {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 100%;
+  transform-origin: left center;
+}
+
+.hp-lag { background: var(--chalk); transition: transform .5s .15s ease-out; }
+.hp-fill { background: #5ddb7c; transition: transform .12s ease-out; }
+.hp-fill.mid { background: #ffc93c; }
+.hp-fill.low { background: #ff5d5d; }
+
+.view { flex: none; display: flex; margin-right: 10px; }
+.view button {
+  width: 48px; height: 40px;
+  margin-left: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffc93c;
+  color: #14182a;
+}
+.view button:active { background: var(--chalk); }
+.view svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.haptic {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--navy-line);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--chalk);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.haptic + .haptic { margin-left: 6px; }
+.haptic[aria-expanded="true"] { background: #ffc93c; border-color: #ffc93c; color: #14182a; }
+.haptic svg {
+  width: 22px; height: 22px;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+}
+
+.haptic[aria-pressed="false"] { color: var(--chalk-dim); }
+.haptic[aria-pressed="false"] .waves { opacity: 0; }
+
+/* ---------- Play area ---------- */
+
+.pads { flex: 1 1 auto; display: flex; min-height: 0; }
+
+.stick-zone, .button-zone { position: relative; width: 50%; touch-action: none; }
+
+.stick-zone { border-right: 2px dashed var(--navy-line); overflow: hidden; }
+
+/* ---------- Floating joystick ---------- */
+
+.stick-hint {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 190px;
+  color: var(--chalk-dim);
+  font-size: 15px;
+  text-align: center;
+  transition: opacity .15s;
+  pointer-events: none;
+}
+
+.stick-hint-ring {
+  width: 92px; height: 92px;
+  margin-bottom: 12px;
+  border: 3px dashed var(--navy-line);
+  border-radius: 50%;
+}
+
+.stick-zone.active .stick-hint { opacity: 0; }
+
+.stick {
+  position: absolute;
+  top: 0; left: 0;
+  width: 0; height: 0;
+  opacity: 0;
+  transition: opacity .12s;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.stick-zone.active .stick { opacity: 1; transition: none; }
+
+.stick-ring {
+  position: absolute;
+  width: var(--stick); height: var(--stick);
+  margin: calc(var(--stick) / -2) 0 0 calc(var(--stick) / -2);
+  border: 4px solid var(--navy-line);
+  border-radius: 50%;
+  background: rgba(13, 23, 48, .75);
+}
+
+/* The tether from ring centre to thumb, coloured like the in-game rope. */
+.stick-tether {
+  position: absolute;
+  top: -5px; left: 0;
+  width: 100px; height: 10px;
+  border-radius: 5px;
+  background: var(--tension);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+.stick-nub {
+  position: absolute;
+  width: calc(var(--stick) * .46); height: calc(var(--stick) * .46);
+  margin: calc(var(--stick) * -.23) 0 0 calc(var(--stick) * -.23);
+  border: 5px solid var(--tension);
+  border-radius: 50%;
+  background: var(--chalk);
+  will-change: transform;
+}
+
+/* ---------- Action buttons ---------- */
+
+.cluster { position: absolute; top: 50%; left: 50%; width: 0; height: 0; }
+
+.action {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: var(--btn); height: var(--btn);
+  margin: calc(var(--btn) / -2) 0 0 calc(var(--btn) / -2);
+  border-radius: 50%;
+  background: var(--face);
+  box-shadow: 0 7px 0 var(--edge);
+  color: #14182a;
+  pointer-events: none; /* the zone does its own hit testing */
+}
+
+.action-jump    { --face: #ffc93c; --edge: #b57f0c; }
+.action-grab    { --face: #4fd3ea; --edge: #187f95; }
+.action-punch   { --face: #ff7a6b; --edge: #ad362a; }
+.action-special { --face: #b9e769; --edge: #6a9420; }
+.action-use     { --face: #f4f1e6; --edge: #8f8b78; }
+
+.action.pressed {
+  transform: translateY(6px);
+  box-shadow: 0 1px 0 var(--edge), 0 0 0 5px var(--chalk);
+}
+
+.icon { width: 36%; height: 36%; fill: currentColor; }
+.icon-line {
+  fill: none; stroke: currentColor; stroke-width: 5;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.action-grab .icon-line { stroke-width: 3.6; }
+
+.label { margin-top: 3px; font-size: calc(var(--btn) * .15); font-weight: 900; line-height: 1.1; }
+.sub { font-size: calc(var(--btn) * .11); font-weight: 700; line-height: 1; }
+
+.action-special .label { max-width: 80%; font-size: calc(var(--btn) * .125); text-align: center; }
+
+.cooldown {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  transform: rotate(-90deg);
+  opacity: 0;
+}
+.cooldown circle { fill: none; stroke-width: 9; }
+.cooldown-track { stroke: #2b3b63; }
+.cooldown-fill { stroke: #b9e769; stroke-linecap: butt; }
+
+.cooldown-time {
+  display: none;
+  font-size: calc(var(--btn) * .34);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.action-special.cooling { --face: #1d2b50; --edge: #0a1226; color: var(--chalk); }
+.action-special.cooling .cooldown { opacity: 1; }
+.action-special.cooling .icon { display: none; }
+.action-special.cooling .cooldown-time { display: block; }
+.action-special.ready { animation: ready .45s ease-out; }
+
+@keyframes ready {
+  0% { box-shadow: 0 7px 0 var(--edge), 0 0 0 0 var(--chalk); }
+  100% { box-shadow: 0 7px 0 var(--edge), 0 0 0 20px rgba(244, 241, 230, 0); }
+}
+
+/* ---------- Overlays ---------- */
+
+.notice {
+  position: absolute;
+  left: 50%; bottom: 12px;
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--chalk);
+  color: #14182a;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+.notice i {
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  background: #b9e769;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform .1s linear;
+}
+.notice span { position: relative; }
+
+.rotate {
+  display: none;
+  position: absolute;
+  top: 0; right: 0; bottom: 0; left: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--navy);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.rotate-phone {
+  width: 56px; height: 100px;
+  margin-bottom: 40px;
+  border: 5px solid var(--chalk);
+  border-radius: 12px;
+  animation: turn 2s ease-in-out infinite;
+}
+
+@keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+@media (orientation: portrait) { .rotate { display: flex; } }
+
+@media (max-height: 340px) {
+  .hud { height: 48px; }
+  .badge { height: 32px; line-height: 32px; }
+  .portrait { width: 34px; height: 34px; }
+  .haptic, .view button { height: 34px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotate-phone { animation: none; transform: rotate(-90deg); }
+  .action-special.ready { animation: none; }
+}
+
+/* ---------- Emotes, power-up, tries, pause ---------- */
+
+.tries { flex: none; margin-left: 8px; color: #ff6b81; font-size: 13px; letter-spacing: 1px; white-space: nowrap; }
+.power + .tries { margin-left: 4px; }
+.tries.last { animation: last-try 1s ease-in-out infinite; }
+@keyframes last-try { 50% { opacity: .35; } }
+
+.power {
+  flex: none;
+  margin-left: auto;
+  margin-right: 2px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: #ffc93c;
+  color: #14182a;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.emotes {
+  position: absolute;
+  top: 62px; right: 10px;
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px;
+  border: 2px solid var(--chalk);
+  border-radius: 14px;
+  background: var(--navy-deep);
+}
+.emotes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 78px;
+  padding: 6px 0 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--navy-line);
+  color: var(--chalk);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+.emotes button:active { background: #ffc93c; color: #14182a; }
+.emotes svg { width: 44px; height: 44px; }
+
+.paused {
+  position: absolute;
+  top: 58px; right: 0; bottom: 0; left: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(13, 23, 48, .62);
+  color: var(--chalk);
+  pointer-events: none;
+}
+.paused strong { font-size: 30px; font-weight: 900; }
+.paused span { margin-top: 6px; font-size: 14px; font-weight: 700; }
+
+@media (max-height: 340px) {
+  .emotes { top: 52px; }
+  .emotes button { width: 68px; }
+  .emotes svg { width: 36px; height: 36px; }
+  .paused { top: 50px; }
+}
