@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#14213f">
+  <title>Tethered High - Controller</title>
+  <link rel="stylesheet" href="css/controller.css">
+  <!-- The only external script in the project: the official AirConsole SDK. -->
+  <script src="https://www.airconsole.com/api/airconsole-1.11.0.js"></script>
+</head>
+<body>
+  <div id="app">
+
+    <header class="hud">
+      <div class="badge" id="badge">--</div>
+      <div class="portrait" id="portrait" hidden></div>
+      <div class="identity">
+        <div class="identity-row">
+          <span class="name" id="playerName">Connecting</span>
+          <span class="power" id="powerUp" hidden></span>
+          <span class="tries" id="tries" role="img" hidden></span>
+          <span class="hp-text"><span id="hpValue">100</span> / <span id="hpMax">100</span> HP</span>
+        </div>
+        <div class="hp" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="hpBar">
+          <div class="hp-lag" id="hpLag"></div>
+          <div class="hp-fill" id="hpFill"></div>
+        </div>
+      </div>
+      <div class="view" id="viewButtons" hidden>
+        <button type="button" data-view="1" aria-label="Turn the camera left">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h9a6 6 0 0 1 0 12H9"></path></svg>
+        </button>
+        <button type="button" data-view="-1" aria-label="Turn the camera right">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9h-9a6 6 0 0 0 0 12h4"></path></svg>
+        </button>
+      </div>
+      <button type="button" class="haptic" id="emoteToggle" aria-expanded="false" aria-label="Emotes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 9.5v1M15.500 9.500v1M8 14.500q4 3.500 8 0"></path></svg>
+      </button>
+      <button type="button" class="haptic" id="pauseButton" aria-label="Pause and settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke-width="3"></path></svg>
+      </button>
+      <button type="button" class="haptic" id="hapticToggle" aria-pressed="true" aria-label="Vibration">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="8" y="4" width="8" height="16" rx="2"></rect>
+          <path class="waves" d="M4.5 8v8M1.5 10v4M19.5 8v8M22.5 10v4"></path>
+        </svg>
+      </button>
+    </header>
+
+    <main class="pads">
+      <section class="stick-zone" id="stickZone" aria-label="Movement joystick">
+        <div class="stick-hint" id="stickHint">
+          <span class="stick-hint-ring"></span>
+          <span>Touch and drag to move</span>
+        </div>
+        <div class="stick" id="stick">
+          <div class="stick-ring"></div>
+          <div class="stick-tether" id="stickTether"></div>
+          <div class="stick-nub" id="stickNub"></div>
+        </div>
+      </section>
+
+      <section class="button-zone" id="buttonZone" aria-label="Action buttons">
+        <div class="cluster" id="cluster">
+
+          <div class="action action-punch" data-action="punch" role="button" aria-label="Punch">
+            <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M24 3l5.2 11.4L40.5 9 36 20.3 46 25l-10.6 4.200L39 41l-10.800-5.300L24 46l-4.800-10.300L8.500 41l4-11.600L2 25l10.200-4.700L7.500 9l11.300 5.400z"></path>
+            </svg>
+            <span class="label">Punch</span>
+          </div>
+
+          <div class="action action-grab" data-action="grab" role="button" aria-label="Grab or anchor, hold">
+            <svg class="icon icon-line" viewBox="0 0 48 48" aria-hidden="true">
+              <circle cx="24" cy="9" r="5"></circle>
+              <path d="M24 14v29M15 21h18M6 28c1 9 8 15 18 15s17-6 18-15M6 28l-3 6M6 28l6 4M42 28l3 6M42 28l-6 4"></path>
+            </svg>
+            <span class="label">Grab</span>
+            <span class="sub">hold</span>
+          </div>
+
+          <div class="action action-special" data-action="special" role="button" aria-label="Mini special">
+            <svg class="cooldown" viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="cooldown-track" cx="50" cy="50" r="45"></circle>
+              <circle class="cooldown-fill" id="cooldownFill" cx="50" cy="50" r="45"></circle>
+            </svg>
+            <svg class="icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M24 2c2 13 7 19 21 22-14 3-19 9-21 22-2-13-7-19-21-22C17 21 22 15 24 2z"></path>
+            </svg>
+            <span class="label" id="specialLabel">Special</span>
+            <span class="cooldown-time" id="cooldownTime"></span>
+          </div>
+
+          <div class="action action-use" data-action="use" role="button" aria-label="Pick up, put down or haul">
+            <svg class="icon icon-line" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M8 22l16-9 16 9v15l-16 8-16-8zM8 22l16 9 16-9M24 31v14"></path>
+            </svg>
+            <span class="label" id="useLabel">Use</span>
+          </div>
+
+          <div class="action action-jump" data-action="jump" role="button" aria-label="Jump">
+            <svg class="icon icon-line" viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M8 25L24 9l16 16M8 41l16-16 16 16"></path>
+            </svg>
+            <span class="label">Jump</span>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <div class="emotes" id="emotes" hidden></div>
+    <div class="paused" id="paused" hidden><strong>Paused</strong><span>Stick: move &nbsp; JUMP: choose &nbsp; PUNCH: back</span></div>
+    <div class="notice" id="notice" hidden><i id="noticeFill"></i><span id="noticeText"></span></div>
+
+    <div class="rotate">
+      <div class="rotate-phone"></div>
+      <p>Turn your phone sideways to play</p>
+    </div>
+  </div>
+
+  <script src="js/data/characters.js"></script>
+  <script src="js/controller/joystickController.js"></script>
+</body>
+</html>

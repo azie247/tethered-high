@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tethered High</title>
+  <link rel="stylesheet" href="css/screen.css">
+  <!-- The only external script in the project: the official AirConsole SDK. -->
+  <script src="https://www.airconsole.com/api/airconsole-1.11.0.js"></script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <!-- Name tags above the students -->
+  <div class="tags" id="tags"></div>
+
+  <div class="hint" id="hint" hidden><p id="hintText"></p><div id="lesson"></div></div>
+  <div class="boss-bar" id="bossBar" hidden></div>
+  <div class="banner" id="banner" hidden><strong id="bannerTitle"></strong><div class="stars" id="bannerStars"></div><span id="bannerText"></span><div class="board" id="bannerBoard" hidden></div></div>
+  <div class="tries" id="tries" hidden></div>
+
+  <!-- One card per student: portrait, HP, skill -->
+  <div class="chips" id="chips"></div>
+
+  <section class="select" id="select" hidden>
+    <h1>Tethered High</h1>
+    <p id="selectHelp"></p>
+    <p class="stage-line" id="selectStage"></p>
+    <p class="total" id="selectTotal"></p>
+    <div class="grid" id="selectGrid"></div>
+    <div class="picks" id="selectCards"></div>
+  </section>
+
+  <!-- Story pages: intro and ending -->
+  <section class="story" id="story" hidden>
+    <div class="story-faces" id="storyFaces"></div>
+    <div class="story-box">
+      <p id="storyText"></p>
+      <strong id="storyMore"></strong>
+      <div class="story-foot"><span class="dots" id="storyDots"></span><span id="storyHelp"></span></div>
+    </div>
+  </section>
+
+  <!-- Pause menu and settings -->
+  <section class="menu" id="menu" hidden>
+    <div class="menu-box">
+      <h2 id="menuTitle">Paused</h2>
+      <ul id="menuList"></ul>
+      <p id="menuStars"></p>
+      <p class="menu-help" id="menuHelp"></p>
+    </div>
+  </section>
+
+  <!-- Input monitor -->
+  <section class="cards" id="cards" hidden></section>
+
+  <!-- Local test tools, never shown on AirConsole -->
+  <details class="tools" id="tools" hidden>
+    <summary>Test tools</summary>
+    <label>Stage <select id="stagePick"></select></label>
+    <button type="button" id="newLayout">New layout</button>
+    <button type="button" id="restartStage">Restart stage</button>
+    <button type="button" id="changeStudents">Change students</button>
+    <button type="button" id="playersToggle">Solo with AI partner</button>
+    <label>AI partner <select id="partnerMode"></select></label>
+    <hr>
+    <button type="button" id="autoToggle">Auto play</button>
+    <label>Speed <select id="speed"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option><option value="16">16x</option></select></label>
+    <label>AI players <select id="crewSize"><option>2</option><option>3</option><option>4</option></select></label>
+    <button type="button" id="flyToggle">Fly through</button>
+    <button type="button" id="testAll">Test all stages</button>
+    <hr>
+    <button type="button" id="soundToggle">Sound test</button>
+    <button type="button" id="monitorToggle">Show input monitor</button>
+    <button type="button" id="previewToggle">Show phone preview</button>
+  </details>
+  <section class="report" id="report" hidden>
+    <header><strong>Stage test</strong><button type="button" id="reportClose">Close</button></header>
+    <table>
+      <thead><tr><th>Stage</th><th>Result</th><th>Time</th><th>Falls</th><th>KOs</th><th></th></tr></thead>
+      <tbody id="reportRows"></tbody>
+    </table>
+  </section>
+  <section class="sound" id="sound" hidden>
+    <header><strong>Sound test</strong><button type="button" id="soundClose">Close</button></header>
+    <div class="sliders">
+      <label>Music <input type="range" id="musicLevel" min="0" max="100"></label>
+      <label>Effects <input type="range" id="effectLevel" min="0" max="100"></label>
+      <label>Tether tension <input type="range" id="tensionLevel" min="0" max="100" value="0"></label>
+      <label>Landing speed <input type="range" id="landLevel" min="4" max="26" value="9"></label>
+      <label>Music energy <input type="range" id="energyLevel" min="0" max="100" value="100"></label>
+      <label class="check"><input type="checkbox" id="muteAll"> Mute everything</label>
+      <label class="check"><input type="checkbox" id="worryToggle"> Music when someone is knocked out</label>
+    </div>
+    <h2>Music</h2><div class="pads" id="songPads"></div>
+    <h2>Effects</h2><div class="pads" id="effectPads"></div>
+    <h2>Mini Specials</h2><div class="pads" id="skillPads"></div>
+  </section>
+  <p class="mode" id="modeText">Starting</p>
+  <div class="keys" id="keys"></div>
+  <section class="phone" id="phone" hidden>
+    <iframe id="phoneFrame" title="Phone controller preview" allow="vibrate"></iframe>
+  </section>
+
+  <script src="js/engine/physics3d.js"></script>
+  <script src="js/engine/renderer3d.js"></script>
+  <script src="js/engine/audioSynth.js"></script>
+  <script src="js/data/worlds.js"></script>
+  <script src="js/data/stageBuilder.js"></script>
+  <script src="js/data/levels.js"></script>
+  <script src="js/data/characters.js"></script>
+  <script src="js/game/saveData.js"></script>
+  <script src="js/game/studentModel.js"></script>
+  <script src="js/game/scenery.js"></script>
+  <script src="js/game/creatures.js"></script>
+  <script src="js/game/airconsoleHost.js"></script>
+  <script src="js/game/skills.js"></script>
+  <script src="js/game/hazards.js"></script>
+  <script src="js/game/bosses.js"></script>
+  <script src="js/game/puzzles.js"></script>
+  <script src="js/game/botPilot.js"></script>
+  <script src="js/game/selectScreen.js"></script>
+  <script src="js/game/menus.js"></script>
+  <script src="js/game/gameLoop.js"></script>
+  <script src="js/game/testTools.js"></script>
+</body>
+</html>
