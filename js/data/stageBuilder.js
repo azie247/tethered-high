@@ -34,6 +34,16 @@
     tank: 'A mini-boss in armour. Punches barely count until it is out of breath. Throw things at it.'
   };
 
+  const PUZZLE_HINTS = {
+    memory: 'Watch the pads light up, then step on them in the same order.',
+    memoryBack: 'Watch the pads light up, then step on them in the opposite order: last one first.',
+    memoryQuiet: 'The pads barely glow here. Listen to the notes, then step on them in the same order.',
+    together: 'Everyone on a pad of their own, all at the same time.',
+    lanterns: 'Each pad switches itself and the two pads beside it. Light all four.',
+    catch: 'Catch the lit pad before it moves on. A miss costs one catch.',
+    offbeat: 'Three pads blink together and one blinks out of time. Step on that one, once for each round.'
+  };
+
   // World position to the coordinates of a heading, and back.
   const toLocal = (x, z, turn) => {
     const c = [1, 0, -1, 0][turn & 3], s = [0, 1, 0, -1][turn & 3];
@@ -638,17 +648,43 @@
     }
 
     // Four pads light up in an order. Step on them in the same order.
-    memory(length) {
+    // o.reverse: in the opposite order. o.quiet: the pads barely glow, the notes tell.
+    memory(length, o) {
       const c = this.cur, id = 'memory' + (++this.ids), order = [];
       while (order.length < (length || 3)) { const n = this.whole(0, 3); if (n !== order[order.length - 1]) order.push(n); }
-      this.puzzle('memory', id, c, 2.7, { order: order });
+      this.puzzle('memory', id, c, 2.7, { order: order, reverse: Boolean(o && o.reverse), quiet: Boolean(o && o.quiet) });
+      return this;
+    }
+
+    // Each step switches a pad and its two neighbours. Light all four.
+    lanterns() {
+      let start = [1, 1, 1, 1];
+      while (start.every((v) => v === start[0])) start = [0, 1, 2, 3].map(() => (this.rnd() < 0.5 ? 1 : 0));
+      this.puzzle('lanterns', 'lanterns' + (++this.ids), this.cur, 3, { start: start });
+      return this;
+    }
+
+    // Catch the lit pad before it moves on, "hits" times. Less time in later stages.
+    catch(hits) {
+      const time = 3.4 - this.hard * 1.1;
+      this.puzzle('catch', 'catch' + (++this.ids), this.cur, 3, { hits: hits || 4, time: time });
+      return this;
+    }
+
+    // Find the pad that blinks out of time, "rounds" times in a row.
+    offbeat(rounds) {
+      const odds = [];
+      while (odds.length < (rounds || 3)) { const n = this.whole(0, 3); if (n !== odds[odds.length - 1]) odds.push(n); }
+      this.puzzle('offbeat', 'offbeat' + (++this.ids), this.cur, 3, { rounds: odds.length, odds: odds });
       return this;
     }
 
     // Everybody stands on a pad at the same time.
     together() { this.puzzle('together', 'together' + (++this.ids), this.cur, 3, {}); return this; }
 
+    // A pad puzzle explains itself when the stage gives no hint of its own.
     puzzle(kind, id, c, gap, extra) {
+      if (!c.hint) c.hint = PUZZLE_HINTS[kind + (extra.reverse ? 'Back' : extra.quiet ? 'Quiet' : '')] || '';
       const pads = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map((k) => { const p = this.on(k[0] * gap / 2, c.length / 2 + 0.2 + k[1] * gap / 2); return [p[0], c.top, p[1]]; });
       this.level.puzzles.push(Object.assign({ kind: kind, id: id, floor: c.index, pads: pads, radius: 0.95 }, extra));
       c.gate = id;

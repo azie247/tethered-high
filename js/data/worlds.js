@@ -1,5 +1,9 @@
 /*
- * Tethered High - the eleven worlds
+ * Tethered High - the worlds
+ *
+ * Eleven worlds for stages 1 to 55, then fourteen more for stages 56 to 125. The later
+ * ones are new places built from the same shapes: new skies and colours, other mixes of
+ * props and creatures.
  *
  * Looks only: colours, ground style, which props and enemies appear. The stages that
  * use them are in levels.js, the shapes in js/game/scenery.js and creatures.js.
@@ -124,11 +128,122 @@
   // Role of each super boss. The rules of the roles are in js/game/bosses.js.
   TH.bossRoles = { robot: 'tank', dragon: 'damage', yeti: 'tank', gorilla: 'damage', zombie: 'support', gummy: 'support', nutcracker: 'slayer', alienking: 'support', trex: 'slayer' };
 
+  // ---- stages 56 to 125 ----
+  // Each one starts from a world above and changes its looks.
+  const from = (base, changes) => Object.assign({}, W[base], changes);
+
+  W.nightcampus = from('courtyard', {
+    name: 'Campus After Dark', music: 'courtyard', boss: 'robot', stars: 0.8, banner: 'flags',
+    decor: ['lamppost', 'planter', 'globe'], props: ['books', 'chair', 'books'],
+    skyTop: c('#0f1a3d'), skyLow: c('#5d4f8f'), skyBelow: c('#1c2350'), sun: c('#d6e2ff'), shade: c('#4a5490'),
+    tileA: c('#b9b2cf'), tileB: c('#a39cbd'), trim: c('#e0a84a'), rock: c('#4f4a6e'),
+    wall: c('#3f5f7a'), wallTop: c('#7ea6c8'), crumb: c('#d8b98a'), cloud: c('#3a4372')
+  });
+  W.obsidian = from('magma', {
+    name: 'Obsidian Forge', music: 'magma', boss: 'dragon', stars: 0.3,
+    skyTop: c('#1a0f1f'), skyLow: c('#b2442c'), skyBelow: c('#5c1712'), sun: c('#ffc29a'), shade: c('#6a3c56'),
+    tileA: c('#4a3f4c'), tileB: c('#3c3240'), trim: c('#ff8a3c'), rock: c('#2f2633'),
+    wall: c('#3a2e3c'), wallTop: c('#e0763e'), crumb: c('#7d5a58'), cloud: c('#4a2a36')
+  });
+  W.crystal = from('magma', {
+    name: 'Crystal Caverns', music: 'snow', boss: 'yeti', ground: 'rock', far: 'peaks', stars: 0.6, spring: 'geyser', barrier: 'chain',
+    decor: ['crystal', 'spire', 'crystal'], props: ['rock', 'snowball'],
+    skins: { bot: 'beetle', chaser: 'wolf', hopper: 'slime', turret: 'snowcannon', flyer: 'bat', charger: 'boar' },
+    skyTop: c('#140f33'), skyLow: c('#6c5ab8'), skyBelow: c('#231a4d'), sun: c('#e6e0ff'), shade: c('#5a4a96'),
+    tileA: c('#8c86b8'), tileB: c('#7a73a8'), trim: c('#6fe0e8'), rock: c('#4c4378'),
+    wall: c('#5a4f8c'), wallTop: c('#a6f0f4'), crumb: c('#c0b6e8'), cloud: c('#3c3270')
+  });
+  W.autumn = from('forest', {
+    name: 'Autumn Hollow', music: 'forest', boss: 'gorilla',
+    decor: ['tree', 'toadstool', 'bush', 'fern'], props: ['log', 'pumpkin', 'rock'],
+    skins: { bot: 'hedgehog', chaser: 'hound', hopper: 'frog', turret: 'pumpkin', flyer: 'crow', charger: 'boar' },
+    skyTop: c('#4f7fae'), skyLow: c('#ffd3a0'), skyBelow: c('#a8643c'), sun: c('#ffe6bc'), shade: c('#8a6a8c'),
+    tileA: c('#c98a45'), tileB: c('#b8773a'), trim: c('#7a4a2c'), rock: c('#6f4c3a'),
+    wall: c('#8f5a32'), wallTop: c('#e09a3e'), crumb: c('#d8a066'), cloud: c('#fde8cc')
+  });
+  W.haunted = from('zombie', {
+    name: 'Haunted Hallways', music: 'zombie', boss: 'zombie', ground: 'tiles', banner: 'flags',
+    decor: ['tombstone', 'globe', 'deadtree', 'planter'], props: ['books', 'skull', 'chair'],
+    skyTop: c('#1a1430'), skyLow: c('#7c5a8f'), skyBelow: c('#241a3a'), sun: c('#e8d8ff'), shade: c('#5c4a80'), stars: 0.6,
+    tileA: c('#9d95a8'), tileB: c('#8a8296'), trim: c('#6f9a5a'), rock: c('#4f4458'),
+    wall: c('#5a4c66'), wallTop: c('#8fb070'), crumb: c('#b4a88c'), cloud: c('#4f4466')
+  });
+  W.neon = from('town', {
+    name: 'Neon Night Town', music: 'town', boss: 'robot', stars: 0.5,
+    decor: ['lamppost', 'hydrant', 'antenna', 'mailbox'],
+    skyTop: c('#0d0f2e'), skyLow: c('#a8459a'), skyBelow: c('#1f1442'), sun: c('#ffe0f4'), shade: c('#5a4a9c'),
+    tileA: c('#5a5f78'), tileB: c('#7a7f96'), trim: c('#ff5fb4'), rock: c('#3f3a5c'),
+    wall: c('#4a3f7a'), wallTop: c('#5fe8f0'), crumb: c('#a89cc8'), cloud: c('#3a2a5c')
+  });
+  W.cocoa = from('candy', {
+    name: 'Cocoa Canyon', music: 'candy', boss: 'gummy',
+    decor: ['cupcake', 'candycane', 'lollipop'], props: ['gumdrop', 'rock'],
+    skyTop: c('#5aa0d0'), skyLow: c('#ffe2c4'), skyBelow: c('#a86a48'), sun: c('#fff0dc'), shade: c('#9a7a8c'),
+    tileA: c('#9a5f3c'), tileB: c('#874f30'), trim: c('#f4d6a8'), rock: c('#6a3c26'),
+    wall: c('#7a4528'), wallTop: c('#f7c9d6'), crumb: c('#c08a5c'), cloud: c('#ffeede')
+  });
+  W.festival = from('gift', {
+    name: 'Winter Festival', music: 'gift', boss: 'yeti', ground: 'snow', snowfall: true, stars: 0.7,
+    decor: ['pine', 'snowman', 'balloon'], props: ['snowball', 'teddy', 'toyblock'],
+    skyTop: c('#1d3a6a'), skyLow: c('#f0d0d8'), skyBelow: c('#5a6a96'), sun: c('#fff4e8'), shade: c('#7a86b8'),
+    tileA: c('#f7f9ff'), tileB: c('#e2e8f6'), trim: c('#c94b4b'), rock: c('#8a90b0'),
+    wall: c('#3d8f70'), wallTop: c('#ffffff'), crumb: c('#f2cf8e'), cloud: c('#e8eef8')
+  });
+  W.moon = from('space', {
+    name: 'Moon Base', music: 'space', boss: 'alienking', gravity: 0.62,
+    decor: ['antenna', 'console', 'crystal'],
+    skyTop: c('#05060f'), skyLow: c('#1c2440'), skyBelow: c('#04050c'), sun: c('#ffffff'), shade: c('#5a6280'), stars: 1,
+    tileA: c('#c9c9cf'), tileB: c('#b0b0ba'), trim: c('#f0a040'), rock: c('#6c6c78'),
+    wall: c('#7c7c8a'), wallTop: c('#f0c060'), crumb: c('#d0d0d6'), cloud: c('#222838')
+  });
+  W.ruins = from('dino', {
+    name: 'Jungle Ruins', music: 'dino', boss: 'trex', ground: 'rock',
+    decor: ['palm', 'spire', 'fern', 'bush'], props: ['rock', 'egg', 'log'],
+    skins: { bot: 'trilobite', chaser: 'raptor', hopper: 'frog', turret: 'plant', flyer: 'bee', charger: 'rhino' },
+    skyTop: c('#3f8f8a'), skyLow: c('#f0e6b0'), skyBelow: c('#5f7f52'), sun: c('#fff2cc'), shade: c('#6a8494'),
+    tileA: c('#a8a088'), tileB: c('#968e78'), trim: c('#5f9a4a'), rock: c('#6f6a58'),
+    wall: c('#7f7a62'), wallTop: c('#86b85a'), crumb: c('#c8bc98'), cloud: c('#f4f6e2')
+  });
+  W.attic = from('gift', {
+    name: 'Toy Attic', music: 'town', boss: 'nutcracker', banner: null, stars: 0,
+    decor: ['lamppost', 'balloon', 'planter'], props: ['toyblock', 'teddy', 'books'],
+    skins: { bot: 'toycar', chaser: 'windup', hopper: 'jackbox', turret: 'drum', flyer: 'drone', charger: 'rocker' },
+    skyTop: c('#4a3a46'), skyLow: c('#e8b88a'), skyBelow: c('#5c4440'), sun: c('#ffe2b4'), shade: c('#7a6474'),
+    tileA: c('#c49a6c'), tileB: c('#b08858'), trim: c('#5c7fa8'), rock: c('#6a5244'),
+    wall: c('#8a6448'), wallTop: c('#e8c88c'), crumb: c('#d8b48a'), cloud: c('#f2d8b8')
+  });
+  W.glacier = from('snow', {
+    name: 'Glacier Lake', music: 'snow', boss: 'dragon', snowfall: false,
+    decor: ['crystal', 'pine', 'snowman'],
+    skyTop: c('#3a7fc0'), skyLow: c('#d6f0fa'), skyBelow: c('#5aa0c8'), sun: c('#ffffff'), shade: c('#7aa0d0'),
+    tileA: c('#dff2fa'), tileB: c('#c4e4f4'), trim: c('#4a7fb0'), rock: c('#7a9cc0'),
+    wall: c('#8ac0e0'), wallTop: c('#f4fcff'), crumb: c('#b0e0f4'), cloud: c('#ffffff')
+  });
+  W.clouds = from('courtyard', {
+    name: 'Cloud Kingdom', music: 'dream', boss: 'gorilla', far: 'dreams', spring: 'trampoline',
+    decor: ['balloon', 'sakura', 'planter'], props: ['teddy', 'books', 'chair'],
+    skins: { bot: 'eraser', chaser: 'clock', hopper: 'jelly', turret: 'stapler', flyer: 'owl', charger: 'trolley' },
+    skyTop: c('#7ab8f0'), skyLow: c('#fff4e0'), skyBelow: c('#f0e6ff'), sun: c('#fffaf0'), shade: c('#a0a8d8'),
+    tileA: c('#ffffff'), tileB: c('#f2ecdc'), trim: c('#e8b84a'), rock: c('#c8c0e0'),
+    wall: c('#e8e0f8'), wallTop: c('#ffe28a'), crumb: c('#f8e8c0'), cloud: c('#ffffff')
+  });
+
+  // The dream backdrop draws islands from a mix of worlds. Here the mix is itself.
+  W.clouds.mix = [W.clouds];
+
   // The last world is made of pieces of all the others, under a night sky.
   W.dream = Object.assign({}, W.space, {
     name: 'Dream Core', music: 'dream', far: 'dreams', gravity: 1, clouds: true, boss: 'dragon', barrier: 'ribbon', spring: 'jack',
     skyTop: c('#101a44'), skyLow: c('#f2a38a'), skyBelow: c('#2a2c5c'), sun: c('#fff0dc'), shade: c('#6f74ae'), stars: 0.9,
     cloud: c('#e8a79a'), crumb: c('#f2d9a8'),
     mix: [W.courtyard, W.snow, W.forest, W.zombie, W.candy, W.town, W.dino, W.gift, W.space]
+  });
+
+  // The very last world: the dream turned bad, with pieces of every place so far.
+  W.nightmare = Object.assign({}, W.dream, {
+    name: 'Nightmare Core', music: 'dream', boss: 'dragon',
+    skyTop: c('#07040f'), skyLow: c('#8c2f4a'), skyBelow: c('#1a0a1f'), sun: c('#ffd6e0'), shade: c('#5a3a6e'), stars: 1,
+    cloud: c('#5a2236'), crumb: c('#c89aa8'),
+    mix: [W.nightcampus, W.obsidian, W.crystal, W.autumn, W.haunted, W.neon, W.cocoa, W.festival, W.moon, W.ruins, W.attic, W.glacier, W.clouds]
   });
 })();

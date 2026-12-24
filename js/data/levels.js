@@ -23,10 +23,11 @@
   'use strict';
 
   const TH = window.TetheredHigh = window.TetheredHigh || {};
-  const W = TH.worlds, COUNT = 55;
+  const W = TH.worlds, COUNT = 125; // all stages, with the 70 in levels2.js
 
   // Seconds for the par star, stage 1 to 55, before the mini-boss and before the extra
-  // length that TH.makeStage adds (the par grows with it).
+  // length that TH.makeStage adds (the par grows with it). Stages 56 to 125 bring their
+  // own (levels2.js).
   const MINI_SECONDS = 40;
   const PAR = [
     100, 120, 120, 160, 170, 180, 210, 210, 230, 210,
@@ -65,10 +66,13 @@
   ];
 
   const campaign = [];
+  // o.par: seconds as in PAR, for stages after the list.
   const stage = (name, theme, build, o) => {
-    const n = campaign.length;
-    campaign.push(Object.assign({ name: name, theme: theme, build: build, number: n, superStage: n % 5 === 4, par: Math.round(PAR[n] * (1 + TH.stageStretch) / 10) * 10 + MINI_SECONDS, hard: Math.pow(n / (COUNT - 1), 0.85), saveEvery: n < 35 ? 1 : 2 }, o));
+    const n = campaign.length, base = PAR[n] || (o && o.par) || 260, extra = Object.assign({}, o);
+    delete extra.par;
+    campaign.push(Object.assign({ name: name, theme: theme, build: build, number: n, superStage: n % 5 === 4, par: Math.round(base * (1 + TH.stageStretch) / 10) * 10 + MINI_SECONDS, hard: Math.pow(n / (COUNT - 1), 0.85), saveEvery: n < 35 ? 1 : 2 }, extra));
   };
+  TH.addStage = stage;
 
   // ------------------------------------------------- 1 to 5: Floating Campus
 
@@ -914,9 +918,10 @@
     b.gap().floor(8).turn().wall().floor(8);
     b.gap().boss('dragon', { hp: 6, hint: 'The last one. Dodge, breathe, strike.' });
     b.gap().floor(14, { w: 10, hint: 'One last slingshot. The rift is on the other side.' });
-    b.sling().finish({ hint: 'All of you, together. Go home.' });
+    b.sling().finish({ hint: 'All of you, together. Jump through.' });
   });
 
+  // levels2.js adds the rest to the same list and updates the length.
   TH.campaignLength = campaign.length;
   TH.levels = campaign;
 })();
