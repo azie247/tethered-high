@@ -6,7 +6,7 @@
  *   2. VirtualJoystick   floating analog stick (native touch events)
  *   3. ActionButtons     five radial buttons with multi-touch hit testing
  *   4. InputSender       delta check + rate limit in front of the connection
- *   5. Links             AirConsole / phone preview inside screen.html / solo
+ *   5. Links             AirConsole / phone preview or mobile overlay / solo
  *   6. Hud               badge, HP bar, cooldown ring
  *   7. Start-up
  *
@@ -48,6 +48,9 @@
   const params = new URLSearchParams(window.location.search);
   const framed = window.parent !== window;
   const isPreview = framed && params.has('preview');
+  // Mobile app: the same controls lie over the game on the same phone.
+  const isOverlay = framed && params.has('overlay');
+  if (isOverlay) document.documentElement.classList.add('overlay');
 
   const byId = (id) => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -511,12 +514,21 @@
       const who = TetheredHigh.characterById(id);
       const box = byId('portrait');
       box.hidden = !who;
-      // The SVG comes from our own character list, never from the message.
-      if (who) {
-        const color = getComputedStyle(document.documentElement).getPropertyValue('--player').trim();
-        box.innerHTML = TetheredHigh.portrait(who, /^#[0-9a-f]{6}$/i.test(color) ? color : '#a9b4d0', this.mood);
-        byId('playerName').textContent = who.name;
+      if (!who) { this.pictured = ''; return; }
+      byId('playerName').textContent = who.name;
+      if (isOverlay) return;                       // the game behind the buttons shows it
+      const said = getComputedStyle(document.documentElement).getPropertyValue('--player').trim();
+      const color = /^#[0-9a-f]{6}$/i.test(said) ? said : '#a9b4d0', key = who.id + color + this.mood;
+      if (key === this.pictured) return;
+      this.pictured = key;
+      // The 3D picture, or the drawing on a phone without WebGL. Both come from our own
+      // character list, never from the message.
+      let canvas = box.querySelector('canvas');
+      if (!canvas) {
+        box.innerHTML = '<canvas width="96" height="96"></canvas>';
+        canvas = box.firstChild;
       }
+      if (!TetheredHigh.phonePortrait(canvas, who, color, this.mood)) box.innerHTML = TetheredHigh.portrait(who, color, this.mood);
     }
 
     setHp(hp) {
@@ -660,7 +672,7 @@
     (msg) => link.send(msg)
   );
 
-  if (isPreview) link = createPreviewLink(handlers);
+  if (isPreview || isOverlay) link = createPreviewLink(handlers);
   else if (framed && typeof AirConsole !== 'undefined') link = createAirConsoleLink(handlers);
   else link = createSoloLink(handlers);
 
