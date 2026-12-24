@@ -6,8 +6,7 @@
  * the stage to start from.
  *
  * Every card shows the student in 3D, their role in the team, the four stats and the
- * Mini Special. The pictures come from TH.portraits (gameLoop.js). Until the first
- * one is drawn, the flat portrait from characters.js stands in.
+ * Mini Special. The pictures come from TH.portraits (portraits.js).
  */
 (function () {
   'use strict';
@@ -38,7 +37,7 @@
       this.tiles = TH.characters.map((c) => {
         const el = document.createElement('div');
         el.className = 'tile';
-        el.innerHTML = '<div class="face">' + TH.portrait(c, TILE_BACK) + '<canvas width="128" height="128" hidden></canvas></div><b></b><u></u><span class="marks"></span>';
+        el.innerHTML = '<div class="face">' + '<canvas width="128" height="128" hidden></canvas></div><b></b><u></u><span class="marks"></span>';
         el.querySelector('b').textContent = c.name;
         const kind = el.querySelector('u');
         kind.textContent = TH.kinds[c.kind].name;
@@ -133,7 +132,7 @@
       const kind = TH.kinds[c.kind], card = document.createElement('div');
       card.className = 'pick';
       card.style.setProperty('--player', p.color);
-      card.innerHTML = '<div class="face tall">' + TH.portrait(c, p.color) + '<canvas width="220" height="330" hidden></canvas></div>' +
+      card.innerHTML = '<div class="face tall">' + '<canvas width="220" height="330" hidden></canvas></div>' +
         '<div class="about"><strong></strong><em></em><u></u><table></table><b></b><p></p><p class="perk"></p><small></small></div>';
       const set = (tag, text) => { card.querySelector(tag).textContent = text; };
       set('strong', p.tag + '  ' + c.name);

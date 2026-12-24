@@ -21,6 +21,7 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const local = (x, z, turn) => TH.turns.toLocal(x, z, turn);
+  const bits = (v) => (v & 1) + (v >> 1 & 1) + (v >> 2 & 1) + (v >> 3 & 1);
 
   // A body or solid seen in another heading.
   class Seen {
@@ -752,12 +753,66 @@
       const mid = local(c[0], c[1], this.turn), s = this.seen(actor.body);
       const shown = p.clock > 0.7 + order.length * 0.7;
       if (p.done === 0 && !shown) { this.head(actor, out, mid[0], mid[1], 0.2); return; }
-      const at = p.def.pads[order[p.done]], goal = local(at[0], at[2], this.turn);
+      const at = p.def.pads[this.game.puzzles.expect(p)], goal = local(at[0], at[2], this.turn);
       const onPad = p.under.some((a) => a === actor);
       // Between two pads the way leads through the middle, so no other pad is touched.
       const near = Math.hypot(s.x - goal[0], s.z - goal[1]) < 1.6;
       if (!onPad && !near && Math.hypot(s.x - mid[0], s.z - mid[1]) > 0.5) this.head(actor, out, mid[0], mid[1], 0.2);
       else this.head(actor, out, goal[0], goal[1], 0.1);
+    }
+
+    // Walks to pad n through the middle of the square, so no other pad is touched.
+    padWalk(actor, out, p, n) {
+      const c = [0, 1].map((k) => p.def.pads.reduce((sum, at) => sum + at[k * 2] / 4, 0));
+      const mid = local(c[0], c[1], this.turn), s = this.seen(actor.body);
+      const at = p.def.pads[n], goal = local(at[0], at[2], this.turn);
+      const near = Math.hypot(s.x - goal[0], s.z - goal[1]) < 1.6;
+      if (!near && Math.hypot(s.x - mid[0], s.z - mid[1]) > 0.5) this.head(actor, out, mid[0], mid[1], 0.2);
+      else this.head(actor, out, goal[0], goal[1], 0.1);
+    }
+
+
+    // Lanterns: the fewest pads to step on, worked out from the lights that are on.
+    lanterns(actor, m, out, step) {
+      const p = this.game.puzzles.find(step.id), floor = this.floors[actor.body.floor];
+      const worker = this.human || this.team.find((a) => a.body.floor === actor.body.floor);
+      if (actor !== worker) { this.head(actor, out, floor.nearX + this.lane(actor, 1.2), floor.near - 1.3, 0.3); return; }
+      let best = 0;
+      for (let mask = 1; mask < 16; mask++) {
+        const on = p.on.slice();
+        for (let n = 0; n < 4; n++) if (mask & (1 << n)) [n + 3, n, n + 1].forEach((k) => { on[k % 4] = 1 - on[k % 4]; });
+        if (on.every((v) => v) && (!best || bits(mask) < bits(best))) best = mask;
+      }
+      if (!best) return;
+      let n = 0;
+      while (!(best & (1 << n))) n++;
+      // A pad counts again only after stepping off it: through the middle and back.
+      if (p.under[n] === actor) {
+        const c = [0, 1].map((k) => p.def.pads.reduce((sum, at) => sum + at[k * 2] / 4, 0)), mid = local(c[0], c[1], this.turn);
+        this.head(actor, out, mid[0], mid[1], 0.2);
+        return;
+      }
+      this.padWalk(actor, out, p, n);
+    }
+
+    // Catch: run to the lit pad.
+    catch(actor, m, out, step) {
+      const p = this.game.puzzles.find(step.id), floor = this.floors[actor.body.floor];
+      const worker = this.human || this.team.find((a) => a.body.floor === actor.body.floor);
+      if (actor !== worker) { this.head(actor, out, floor.nearX + this.lane(actor, 1.2), floor.near - 1.3, 0.3); return; }
+      this.padWalk(actor, out, p, p.target);
+    }
+
+    // Offbeat: the AI is told which pad is odd. It waits a moment first, as a person would.
+    offbeat(actor, m, out, step) {
+      const p = this.game.puzzles.find(step.id), floor = this.floors[actor.body.floor];
+      const worker = this.human || this.team.find((a) => a.body.floor === actor.body.floor);
+      if (actor !== worker) { this.head(actor, out, floor.nearX + this.lane(actor, 1.2), floor.near - 1.3, 0.3); return; }
+      const c = [0, 1].map((k) => p.def.pads.reduce((sum, at) => sum + at[k * 2] / 4, 0));
+      const mid = local(c[0], c[1], this.turn);
+      if (p.clock < 2.4 && p.done === 0) { this.head(actor, out, mid[0], mid[1], 0.2); return; }
+      if (p.under[p.odd] === actor) return;
+      this.padWalk(actor, out, p, p.odd);
     }
 
     together(actor, m, out, step) {

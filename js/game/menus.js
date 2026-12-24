@@ -69,6 +69,8 @@
         const mode = TH.partnerModes[this.game.partnerMode];
         rows.push({ id: 'partner', label: 'Test: AI partner', value: mode.name, note: mode.about });
       }
+      // Rows that only one version has, such as the ad-free week in the mobile app.
+      if (TH.app && TH.app.menuRows) TH.app.menuRows().forEach((row) => rows.push(row));
       if (this.playing) rows.push({ id: 'students', label: 'Change students' });
       else rows.push({ id: 'intro', label: 'Watch the intro' });
       return rows;
@@ -115,6 +117,7 @@
       if (row.id === 'restart') { this.close(); game.loadStage(game.stage, game.level.seed); return; }
       if (row.id === 'students') { this.close(); game.openSelect(); return; }
       if (row.id === 'intro') { this.close(); game.playIntro(); return; }
+      if (row.app) { row.app(); this.render(); return; }
       if (row.id === 'difficulty') {
         const i = ORDER.indexOf(TH.save.data.difficulty);
         TH.save.setDifficulty(ORDER[(i + way + ORDER.length) % ORDER.length]);
@@ -174,11 +177,11 @@
       'Festival day at Tethered High. Fourteen students queue at an arcade booth that nobody remembers ordering.',
       'The screen flickers. One after the other, it pulls them in.',
       'They wake on floating islands, tied to each other by ropes of light. The ropes do not come off.',
-      'Fifty-five stages lie between them and the Escape Rift, the only way home. Something guards every one of them.',
+      'A hundred and twenty-five stages lie between them and the way home. Something guards every one of them.',
       'Nobody gets out alone. Jump together, anchor for each other, and do not let go.'
     ],
     ending: [
-      'The last guardian falls. Behind it, the rift stands open like a door left ajar.',
+      'The last guardian falls. Behind it, the school bell rings, far away, like the end of a long lesson.',
       'One more jump, all together. The ropes glow, stretch, and let go.',
       'They land in the school yard. The festival is still on. Nobody noticed that they were gone.',
       'The arcade booth is gone too. Only a coil of rope lies where it stood.',
@@ -212,7 +215,9 @@
       this.root.hidden = false;
       this.root.className = 'story ' + kind;
       // The whole class looks on from the first page.
-      byId('storyFaces').innerHTML = TH.characters.map((c) => '<i>' + TH.portrait(c, '#dfe6f5', kind === 'ending' ? 'happy' : 'calm') + '</i>').join('');
+      byId('storyFaces').innerHTML = TH.characters.map(() => '<i><canvas width="128" height="128" hidden></canvas></i>').join('');
+      byId('storyFaces').querySelectorAll('canvas').forEach((el, i) => TH.portraits.show(el,
+        { character: TH.characters[i], color: '#dfe6f5', back: '#dfe6f5', mood: kind === 'ending' ? 'happy' : 'calm' }));
       this.next();
     }
 

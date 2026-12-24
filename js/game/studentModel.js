@@ -52,11 +52,11 @@
     const cy = CY;
     const band = (color, y, thick) => {
       const pts = [];
-      for (let i = 0; i <= 24; i++) {
-        const a = i / 24 * Math.PI * 2;
+      for (let i = 0; i <= 36; i++) {
+        const a = i / 36 * Math.PI * 2;
         pts.push([Math.sin(a) * 0.335, cy + y - Math.cos(a) * 0.02, Math.cos(a) * 0.33 - 0.012]);
       }
-      b.sweep(pts, pts.map(() => thick || 0.042), color, { around: 6, flat: 0.5, from: [0, cy + y, 0] });
+      b.sweep(pts, pts.map(() => thick || 0.042), color, { around: 10, flat: 0.5, from: [0, cy + y, 0], closed: true });
     };
     const body = (make) => { b.bone = 0; make(); b.bone = 1; };
     if (wear === 'headband') {
@@ -75,9 +75,9 @@
       band(hex('#8a5a2e'), 0.14, 0.032);
       [-1, 1].forEach((s) => {
         b.at(s * 0.105, cy + 0.17, 0.25, s * 0.3, Math.PI / 2 - 0.35, 0);
-        b.lathe(0, 0, [[0.085, 0], [0.095, 0.03], [0.085, 0.065], [0.07, 0.07]], 16, hex('#f0b840'));
+        b.lathe(0, 0, [[0.085, 0], [0.095, 0.03], [0.085, 0.065], [0.07, 0.07]], 24, hex('#f0b840'));
         b.glow = 0.4;
-        b.lathe(0, 0, [[0.07, 0.066], [0.045, 0.08], [0, 0.086]], 16, hex('#8ff0ff'));
+        b.lathe(0, 0, [[0.07, 0.066], [0.045, 0.08], [0, 0.086]], 24, hex('#8ff0ff'));
         b.glow = 0;
         b.origin();
       });
@@ -95,24 +95,24 @@
     }
     if (wear === 'beret') {
       b.at(0.05, cy + 0.25, -0.04, 0, -0.08, -0.2);
-      b.lathe(0, 0, [[0.27, -0.02], [0.35, 0.03], [0.34, 0.09], [0.22, 0.14], [0, 0.155]], 18, hex('#c9455b'));
+      b.lathe(0, 0, [[0.27, -0.02], [0.35, 0.03], [0.34, 0.09], [0.22, 0.14], [0, 0.155]], 30, hex('#c9455b'));
       b.rod(0, 0, 0.15, 0.19, 0.016, 0.016, darker(hex('#c9455b'), 0.8), 6);
       b.origin();
     }
     if (wear === 'cap') {
-      b.orb(0, cy + 0.07, -0.02, 0.35, 0.3, 0.345, hex('#3f78c9'), 18, 7, 0, 0.5);
-      b.sweep([[0, cy + 0.1, 0.28], [0, cy + 0.11, 0.4], [0, cy + 0.085, 0.5]], [0.21, 0.2, 0.12], hex('#2c5796'), { around: 12, flat: 0.1, from: [0, -3, 0.4] });
+      b.orb(0, cy + 0.07, -0.02, 0.355, 0.305, 0.35, hex('#3f78c9'), 30, 12, 0, 0.5);
+      b.sweep([[0, cy + 0.1, 0.28], [0, cy + 0.11, 0.4], [0, cy + 0.085, 0.5]], [0.21, 0.2, 0.12], hex('#2c5796'), { around: 16, flat: 0.1, from: [0, -3, 0.4], fine: 4 });
       b.orb(0, cy + 0.37, -0.02, 0.03, 0.02, 0.03, hex('#2c5796'), 8, 4);
-      b.disc(0, cy + 0.2, 0.31, 0.06, 0.06, WHITE, 14);
+      b.at(0, cy + 0.205, 0.302, 0, -0.42, 0).disc(0, 0, 0.006, 0.058, 0.058, WHITE, 24).origin();
     }
     if (wear === 'chefhat') {
-      b.lathe(0, -0.02, [[0.285, cy + 0.17], [0.29, cy + 0.3], [0.28, cy + 0.36]], 18, WHITE);
+      b.lathe(0, -0.02, [[0.285, cy + 0.17], [0.29, cy + 0.3], [0.28, cy + 0.36]], 28, WHITE);
       [[0, 0, 0.21], [0.15, 0.06, 0.17], [-0.15, 0.06, 0.17], [0.1, -0.15, 0.17], [-0.1, -0.15, 0.17]].forEach((k) =>
-        b.orb(k[0], cy + 0.45, k[1] - 0.02, k[2], 0.145, k[2], WHITE, 12, 7));
+        b.orb(k[0], cy + 0.45, k[1] - 0.02, k[2], 0.145, k[2], WHITE, 18, 10));
     }
     if (wear === 'beanie') {
-      b.orb(0, cy + 0.05, -0.025, 0.352, 0.35, 0.345, hex('#4f7f74'), 18, 7, 0, 0.5);
-      b.lathe(0, -0.02, [[0.345, cy + 0.04], [0.372, cy + 0.07], [0.372, cy + 0.12], [0.345, cy + 0.15]], 20, hex('#3b625a'));
+      b.orb(0, cy + 0.05, -0.025, 0.358, 0.355, 0.352, hex('#4f7f74'), 30, 12, 0, 0.5);
+      b.lathe(0, -0.02, [[0.345, cy + 0.04], [0.372, cy + 0.07], [0.372, cy + 0.12], [0.345, cy + 0.15]], 30, hex('#3b625a'));
       b.orb(0, cy + 0.42, -0.02, 0.075, 0.075, 0.075, hex('#dfe9e2'), 10, 6);
     }
     if (wear === 'cross') {
@@ -153,16 +153,18 @@
   function lock(b, color, list, width, flat) {
     const pts = list.map((k) => onHead(k[0], k[1], k[2]));
     const n = pts.length - 1;
-    const radii = pts.map((p, i) => width * (i === n ? 0.08 : i === 0 ? 0.75 : 1 - 0.35 * (i / n)));
-    b.sweep(pts, radii, color, { around: 7, flat: flat || 0.45, from: [0, CY, 0] });
+    const radii = pts.map((p, i) => width * (i === n ? 0.06 : i === 0 ? 0.6 : 1 - 0.3 * (i / n)));
+    // The line is thin at the root, so strands grow out of the hair without a seam.
+    b.sweep(pts, radii, color, { around: 10, flat: flat || 0.45, from: [0, CY, 0], fine: 5, ink: 0.05 });
   }
 
   function addHair(b, info, main) {
-    const hair = hex(info.hair), tone = darker(hair, 0.88), light = lighter(hair, 0.12), style = info.style;
+    const hair = hex(info.hair), tone = darker(hair, 0.95), light = lighter(hair, 0.06), style = info.style;
     const covered = info.wear === 'cap' || info.wear === 'beanie' || info.wear === 'chefhat' || info.wear === 'beret';
+    const banded = info.wear === 'headband' || info.wear === 'sweatband' || info.wear === 'goggles';
     // Cap of hair, then the back of the head.
-    b.orb(0, CY + 0.02, -0.03, 0.328, 0.325, 0.32, hair, 20, 8, 0, 0.4);
-    b.orb(0, CY - 0.01, -0.085, 0.322, info.skirt ? 0.335 : 0.315, 0.262, hair, 20, 10);
+    b.orb(0, CY + 0.02, -0.03, 0.328, 0.325, 0.32, hair, 32, 12, 0, 0.4);
+    b.orb(0, CY - 0.01, -0.085, 0.322, info.skirt ? 0.335 : 0.315, 0.262, hair, 32, 18);
 
     // Fringe: strands from the crown over the forehead.
     const part = style === 'swept' ? 0.55 : 0;
@@ -172,29 +174,34 @@
         : [[-0.98, -0.05], [-0.62, -0.03], [-0.25, 0.04], [0.12, -0.05], [0.48, 0.03], [0.95, 0.05]];
     fringe.forEach((f, i) => {
       const end = style === 'short' ? 0.1 : style === 'spiky' ? 0.06 : Math.abs(f[0]) > 0.8 ? -0.1 : 0.035 + (i % 2) * 0.03;
-      lock(b, i % 2 ? tone : i === 2 ? light : hair,
-        [[f[0] * 0.5 + part * 0.4, 0.28, 0.02], [f[0] * 0.85, 0.2, 0.034], [f[0] + f[1] * 0.4, (end + 0.2) / 2, 0.036], [f[0] + f[1], end, 0.012]], 0.095);
+      // Under a hat the strands lie flat, so they never come through it.
+      const under = banded ? 0.034 : 0; // a band holds the hair down
+      const lie = info.wear === 'cap' || info.wear === 'beanie';
+      if (lie) lock(b, i % 2 ? tone : hair, [[f[0] * 0.85, 0.14, -0.03], [f[0], 0.1, 0.0], [f[0] + f[1] * 0.6, 0.06, 0.02], [f[0] + f[1], Math.min(end, 0.02), 0.012]], 0.08);
+      // Every other strand lies on top, so they overlap cleanly.
+      else lock(b, i % 2 ? tone : hair,
+        [[f[0] * 0.5 + part * 0.4, 0.28, -0.012], [f[0] * 0.85, 0.2, (i % 2 ? 0.014 : 0.034) - under], [f[0] + f[1] * 0.4, (end + 0.2) / 2, (i % 2 ? 0.026 : 0.044) - under], [f[0] + f[1], end, 0.012]], 0.098);
     });
     // In front of the ears.
     if (info.skirt || style === 'swept') [-1, 1].forEach((s) =>
-      lock(b, tone, [[s * 1.15, 0.14, 0.025], [s * 1.28, 0, 0.03], [s * 1.25, info.skirt ? -0.2 : -0.1, 0.014]], 0.062));
+      lock(b, tone, [banded ? [s * 1.2, 0.07, -0.01] : [s * 1.1, 0.16, 0.012], [s * 1.24, 0, 0.03], [s * 1.25, info.skirt ? -0.2 : -0.1, 0.014]], 0.085));
 
     if (style === 'spiky' && !covered) {
       [[0, 0.1, 0.02, 0.3], [0.6, 0.2, 0.3, 0.2], [-0.6, 0.2, -0.3, 0.2], [1.6, 0.16, 0.34, 0.04], [-1.6, 0.16, -0.34, 0.04], [2.5, 0.2, 0.2, -0.28], [-2.5, 0.2, -0.2, -0.28], [3.14, 0.1, 0, -0.36]].forEach((k, i) => {
         const base = onHead(k[0], k[1] + 0.03, -0.06);
         b.sweep([base, [base[0] * 1.15 + k[2] * 0.12, base[1] + 0.12, base[2] * 1.1 + k[3] * 0.12], [k[2] * 1.05, CY + 0.46 - Math.abs(k[2]) * 0.35, k[3] * 1.15]],
-          [0.14, 0.1, 0.008], i % 2 ? tone : hair, { around: 8, flat: 0.75, from: [0, CY, 0] });
+          [0.14, 0.1, 0.008], i % 2 ? tone : hair, { around: 12, flat: 0.75, from: [0, CY, 0], fine: 4, ink: 0.05 });
       });
     }
     if (style === 'swept' && !covered) {
-      b.sweep([[-0.16, CY + 0.27, 0.12], [0.02, CY + 0.36, 0.08], [0.2, CY + 0.3, 0.02], [0.33, CY + 0.14, -0.02]], [0.06, 0.12, 0.1, 0.02], light, { around: 9, flat: 0.5, from: [0, CY, 0] });
+      b.sweep([[-0.16, CY + 0.27, 0.12], [0.02, CY + 0.36, 0.08], [0.2, CY + 0.3, 0.02], [0.33, CY + 0.14, -0.02]], [0.06, 0.12, 0.1, 0.02], light, { around: 12, flat: 0.5, from: [0, CY, 0], fine: 4, ink: 0.05 });
     }
     if (style === 'short' && !covered) lock(b, light, [[-0.4, 0.3, 0.02], [0.5, 0.31, 0.04], [1.2, 0.2, 0.02]], 0.09);
     if (style === 'bob') [-1, 1].forEach((s) => {
       [1.5, 2.1, 2.7].forEach((a, i) => lock(b, i % 2 ? tone : hair, [[s * a, 0.12, 0.02], [s * a, -0.08, 0.05], [s * a * 0.98, -0.26, 0.07], [s * (a - 0.12), -0.33, 0.02]], 0.13));
     });
     if (style === 'bun') {
-      b.orb(0, CY + 0.38, -0.1, 0.135, 0.125, 0.135, hair, 14, 8);
+      b.orb(0, CY + 0.38, -0.1, 0.135, 0.125, 0.135, hair, 22, 14);
       b.sweep([[-0.1, CY + 0.35, -0.02], [0.02, CY + 0.46, -0.03], [0.12, CY + 0.38, -0.08]], [0.02, 0.035, 0.02], light, { from: [0, CY + 0.38, -0.1] });
       b.lathe(0, -0.09, [[0.1, CY + 0.27], [0.115, CY + 0.29], [0.1, CY + 0.31]], 14, main);
     }
@@ -204,16 +211,16 @@
     const j = JOINTS[10], off = (p) => [p[0] - j[0], p[1] - j[1], p[2] - j[2]];
     if (style === 'long') {
       [-0.24, -0.08, 0.08, 0.24].forEach((x, i) => b.sweep([off([x * 0.7, 0.42, -0.24]), off([x, 0.2, -0.31]), off([x * 1.1, -0.02, -0.29]), off([x * 1.06, -0.24, -0.27]), off([x, -0.34, -0.24])],
-        [0.1, 0.125, 0.12, 0.085, 0.01], i % 2 ? tone : hair, { around: 8, flat: 0.55, from: off([0, 0.1, 0]) }));
+        [0.1, 0.125, 0.12, 0.085, 0.01], i % 2 ? tone : hair, { around: 12, flat: 0.55, from: off([0, 0.1, 0]), fine: 4, ink: 0.05 }));
     }
     if (style === 'ponytail') {
       b.orb(0, 0.04, -0.16, 0.065, 0.065, 0.05, main, 12, 6);
-      b.sweep([[0, 0.05, -0.16], [0, 0.07, -0.29], [0, -0.1, -0.38], [0, -0.32, -0.34], [0.02, -0.47, -0.25]], [0.045, 0.1, 0.12, 0.085, 0.006], hair, { around: 10, flat: 0.8, from: [0, -0.2, 0] });
-      b.sweep([[0.03, 0.03, -0.25], [0.06, -0.12, -0.35], [0.07, -0.34, -0.31]], [0.04, 0.07, 0.006], tone, { around: 7, from: [0, -0.2, 0] });
+      b.sweep([[0, 0.05, -0.16], [0, 0.07, -0.29], [0, -0.1, -0.38], [0, -0.32, -0.34], [0.02, -0.47, -0.25]], [0.045, 0.1, 0.12, 0.085, 0.006], hair, { around: 14, flat: 0.8, from: [0, -0.2, 0], fine: 4 });
+      b.sweep([[0.03, 0.03, -0.25], [0.06, -0.12, -0.35], [0.07, -0.34, -0.31]], [0.04, 0.07, 0.006], tone, { around: 10, from: [0, -0.2, 0], fine: 4, ink: 0.05 });
     }
     if (style === 'twintails') [-1, 1].forEach((s) => {
       b.orb(s * 0.33, 0, 0.1, 0.055, 0.055, 0.055, main, 10, 6);
-      b.sweep([[s * 0.34, 0, 0.1], [s * 0.45, 0.01, 0.07], [s * 0.52, -0.16, 0.04], [s * 0.5, -0.36, 0.05], [s * 0.42, -0.52, 0.09]], [0.04, 0.085, 0.1, 0.075, 0.006], s > 0 ? hair : tone, { around: 10, flat: 0.8, from: [0, -0.2, 0.1] });
+      b.sweep([[s * 0.34, 0, 0.1], [s * 0.45, 0.01, 0.07], [s * 0.52, -0.16, 0.04], [s * 0.5, -0.36, 0.05], [s * 0.42, -0.52, 0.09]], [0.04, 0.085, 0.1, 0.075, 0.006], s > 0 ? hair : tone, { around: 14, flat: 0.8, from: [0, -0.2, 0.1], fine: 4 });
     });
     b.bone = 1;
   }
@@ -225,8 +232,8 @@
     // Body: vest in the player's colour over a white shirt.
     b.bone = 0;
     const vest = [[0.12, 0.5], [0.175, 0.53], [0.17, 0.64], [0.178, 0.76], [0.19, 0.86], [0.165, 0.93], [0.1, 0.965]];
-    b.lathe(0, 0, vest, 18, main, 0.72);
-    b.lathe(0, 0, [[0.105, 0.94], [0.1, 0.975], [0.075, 0.99]], 14, WHITE, 0.85);
+    b.lathe(0, 0, vest, 28, main, 0.72);
+    b.lathe(0, 0, [[0.105, 0.94], [0.1, 0.975], [0.075, 0.99]], 22, WHITE, 0.85);
     b.lathe(0, 0, [[0.06, 0.95], [0.058, 1.13]], 10, darker(skin, 0.94));
     b.outline = 0;
     // Shirt front with a tie, laid on the curve of the chest.
@@ -256,7 +263,7 @@
         b.quad(fold(i + 1, 0.285, 0.37), fold(i, 0.285, 0.37), fold(i, 0.16, 0.5), fold(i + 1, 0.16, 0.5), darker(NAVY, 0.6));
         b.quad(fold(i, 0.287, 0.385), fold(i + 1, 0.287, 0.385), fold(i + 1, 0.278, 0.4), fold(i, 0.278, 0.4), WHITE);
       }
-    } else b.lathe(0, 0, [[0.1, 0.43], [0.17, 0.47], [0.182, 0.53], [0.175, 0.57]], 16, NAVY, 0.78);
+    } else b.lathe(0, 0, [[0.1, 0.43], [0.17, 0.47], [0.182, 0.53], [0.175, 0.57]], 26, NAVY, 0.78);
     // Glowing tether clip at the back of the belt.
     b.soft(0, 0.74, -0.14, 0.13, 0.13, 0.05, 0.025, hex('#5a6384'));
     b.glow = 1;
@@ -267,16 +274,16 @@
     b.bone = 1;
     // Rings from the chin to the crown. Below the middle each one sits a little further forward.
     const rings = [];
-    for (let i = 0; i <= 10; i++) rings.push(-Math.cos(i / 10 * Math.PI / 2) * R * CHIN);
-    for (let i = 1; i <= 8; i++) rings.push(Math.sin(i / 8 * Math.PI / 2) * R);
+    for (let i = 0; i <= 14; i++) rings.push(-Math.cos(i / 14 * Math.PI / 2) * R * CHIN);
+    for (let i = 1; i <= 9; i++) rings.push(Math.sin(i / 9 * Math.PI / 2) * R);
     const skull = (y, i) => {
-      const a = i / 22 * Math.PI * 2, w = headRadius(y);
+      const a = i / 32 * Math.PI * 2, w = headRadius(y);
       return [Math.sin(a) * w, CY + y, headLean(y) + Math.cos(a) * w * DEEP];
     };
     b.glow = 0.5; // faces stay readable under a fringe or in the shade
     b.round(() => {
       for (let j = 0; j + 1 < rings.length; j++) {
-        for (let i = 0; i < 22; i++) b.quad(skull(rings[j], i), skull(rings[j], i + 1), skull(rings[j + 1], i + 1), skull(rings[j + 1], i), skin);
+        for (let i = 0; i < 32; i++) b.quad(skull(rings[j], i), skull(rings[j], i + 1), skull(rings[j + 1], i + 1), skull(rings[j + 1], i), skin);
       }
     });
     if (!info.skirt || info.style !== 'long') [-1, 1].forEach((s) => b.orb(s * 0.292, CY - 0.035, -0.01, 0.035, 0.06, 0.05, darker(skin, 0.96), 10, 6));
@@ -289,12 +296,16 @@
       const s = i ? -1 : 1;
       b.bone = bone;
       b.rod(0, 0, -0.1, 0, 0.074, 0.078, WHITE, 12);
+      b.glow = 0.3;
       b.rod(0, 0, ELBOW, -0.1, 0.05, 0.055, skin, 10);
+      b.glow = 0;
       b.lathe(0, 0, [[0.062, -0.145], [0.084, -0.14], [0.08, -0.1]], 12, WHITE);
       b.bone = 6 + i;
+      b.glow = 0.3; // skin glows a little everywhere, like the face
       b.rod(0, 0, -0.15, 0, 0.043, 0.05, skin, 10);
       b.orb(0, -0.205, 0.005, 0.052, 0.062, 0.058, skin, 10, 7);
       b.orb(-s * 0.035, -0.18, 0.04, 0.022, 0.034, 0.022, skin, 7, 5);
+      b.glow = 0;
       if (i === 0) b.lathe(0, 0, [[0.045, -0.15], [0.056, -0.14], [0.056, -0.12], [0.045, -0.11]], 12, main);
     });
 
@@ -326,15 +337,16 @@
     const put = (x, y, layer) => [x, CY + y, faceZ(x, y) + 0.004 + layer * 0.0022];
 
     // Filled ellipse in three rings, so it follows the curve of the face.
-    const spot = (cx, cy, rx, ry, color, layer, turn) => {
-      const n = 18, c = Math.cos(turn || 0), s = Math.sin(turn || 0);
+    const spot = (cx, cy, rx, ry, color, layer, turn, rim) => {
+      const n = rx < 0.03 ? 18 : 28, c = Math.cos(turn || 0), s = Math.sin(turn || 0);
       const at = (i, k) => {
         const a = i / n * Math.PI * 2, u = Math.cos(a) * rx * k, v = Math.sin(a) * ry * k;
         return put(cx + u * c - v * s, cy + u * s + v * c, layer);
       };
       for (let i = 0; i < n; i++) {
         b.tri(at(0, 0), at(i, 0.5), at(i + 1, 0.5), color);
-        b.quad(at(i, 0.5), at(i, 1), at(i + 1, 1), at(i + 1, 0.5), color);
+        const c0 = rim || color; // rim: fades to this colour at the edge
+        b.tri(at(i, 0.5), at(i, 1), at(i + 1, 1), color, c0, c0).tri(at(i, 0.5), at(i + 1, 1), at(i + 1, 0.5), color, c0, color);
       }
     };
     // Brush stroke through points. The ends are thinner.
@@ -392,7 +404,7 @@
       const by = 0.088 + (f.lift || 0), slant = (f.slant || 0) * 0.03;
       stroke([[x - s * 0.05, by - slant], [x, by + 0.011], [x + s * 0.052, by + slant - 0.004]].sort((p, q) => p[0] - q[0]), 0.017, brow, 4);
       b.glow = 0.5;
-      spot(s * 0.185, -0.115, 0.036, f.blush ? 0.026 : 0.018, f.blush ? hex('#ff8580') : blush, 1);
+      spot(s * 0.185, -0.115, 0.05, f.blush ? 0.036 : 0.027, f.blush ? hex('#ff8580') : blush, 1, 0, hex(info.skin));
     });
 
     const my = -0.165;

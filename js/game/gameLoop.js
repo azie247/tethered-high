@@ -4,7 +4,7 @@
  * Sections
  *   1. Settings
  *   2. Particles
- *   3. FollowCamera and Portraits
+ *   3. FollowCamera
  *   4. Game              input -> physics -> hazards -> rules -> drawing
  *
  * Phases: 'select' (pick a student) and 'play'. During Auto play the AI drives
@@ -27,6 +27,26 @@
   const VIEW_AHEAD = 6;            // metres before the end of a floor at which the automatic camera starts to turn
   const VIEW_SETTLE = 0.3;         // seconds player 1 stands on a new floor before the automatic camera turns
   const SIGHT = 62;                // things farther than this from the camera target are not drawn
+  // How surfaces take the light, see Renderer.draw(). GRAIN: how rough each ground style looks.
+  const SURFACE = {
+    still: { grain: 1, shine: 0 },
+    moving: { grain: 0.5, shine: 0.15 },
+    far: { shadow: false, grain: 0.5, shine: 0 }
+  };
+  const GRAIN = { tiles: 0.35, rock: 0.9, snow: 0.3, grass: 0.8, earth: 0.8, street: 0.5, candy: 0.35, paper: 0.35, metal: 0.4 };
+  // What floats in the air, by ground style of the world.
+  const AIR = {
+    tiles: { colors: ['#ffc4d6', '#fff0f4', '#ffd9e4'].map(hex), size: 0.11, rise: -0.5, wind: 0.5 },
+    rock: { colors: ['#ffb03c', '#ff6a2e', '#ffd98a'].map(hex), size: 0.1, rise: 1.1, wind: 0.2 },
+    grass: { colors: ['#fff6b0', '#e6ffb0', '#ffffff'].map(hex), size: 0.09, rise: 0.15, wind: 0.2, blink: true },
+    earth: { colors: ['#ffe9b8', '#fff6e0'].map(hex), size: 0.08, rise: 0.1, wind: 0.35 },
+    street: { colors: ['#fff6e0', '#ffe9b8'].map(hex), size: 0.07, rise: 0.12, wind: 0.3 },
+    candy: { colors: ['#ffd0e0', '#d0f0ff', '#fff3c0'].map(hex), size: 0.11, rise: 0.25, wind: 0.15 },
+    paper: { colors: ['#f3c74f', '#ef8fae', '#7fdcea', '#8fc25a'].map(hex), size: 0.1, rise: -0.45, wind: 0.25 },
+    metal: { colors: ['#7fdcea', '#d6e8ff'].map(hex), size: 0.07, rise: 0.08, wind: 0.05, blink: true },
+    snow: { colors: ['#ffffff'].map(hex), size: 0.08, rise: -0.6, wind: 0.5 },
+    night: hex('#ffe9a0')
+  };
   const ROPE = { slack: hex('#4fe0f5'), taut: hex('#ffd23c'), full: hex('#ff4b3e'), ink: hex('#1a2340') };
   const CLEAR_SECONDS = 5;          // Auto play: seconds on a cleared stage
   const BOARD_SECONDS = 14;        // players: seconds the leaderboard shows after a clear
@@ -163,73 +183,6 @@
     }
   }
 
-  // Pictures of the students taken from their 3D models: the select screen and the
-  // name cards. Each lands in a small canvas on the page.
-  class Portraits {
-    constructor(renderer) {
-      this.renderer = renderer;
-      this.bodies = new Map();     // "id colour" -> mesh. Only the most recent are kept
-      this.faces = new Map();
-      this.jobs = [];
-      this.pose = new TH.student.Pose();
-      this.tick = 0;
-    }
-
-    keep(map, key, most, make) {
-      let m = map.get(key);
-      if (m) { map.delete(key); map.set(key, m); return m; }
-      m = make();
-      map.set(key, m);
-      if (map.size > most) { const old = map.keys().next().value; this.renderer.freeMesh(map.get(old)); map.delete(old); }
-      return m;
-    }
-
-    // o: { character, color, back, mood, body: head to toe, turn: keeps moving, cheer, phase }
-    show(canvas, o) {
-      const job = this.jobs.find((j) => j.canvas === canvas);
-      if (job) Object.assign(job, o, { fresh: true });
-      else this.jobs.push(Object.assign({ canvas: canvas, fresh: true, age: 0 }, o));
-    }
-
-    // Before every frame. Still pictures are drawn once, two per frame at most.
-    update(time) {
-      this.tick++;
-      let stills = 0;
-      this.jobs = this.jobs.filter((j) => (j.turn || j.fresh) && (j.canvas.isConnected || j.age++ < 30));
-      this.jobs.forEach((j, i) => {
-        if (j.turn ? !j.fresh && (this.tick + i) % 3 !== 0 : stills++ >= 2) return;
-        if (!this.draw(j, time)) return;
-        j.fresh = false;
-        j.canvas.hidden = false;
-      });
-    }
-
-    draw(j, time) {
-      const r = this.renderer, c = j.character, p = this.pose;
-      const body = this.keep(this.bodies, c.id + j.color, 10, () => r.mesh(TH.student.build(c, j.color)));
-      const face = this.keep(this.faces, c.id + j.mood, 48, () => r.mesh(TH.student.face(c, j.mood)));
-      p.pitch.fill(0); p.roll.fill(0);
-      p.roll[2] = 0.13; p.roll[3] = -0.13; p.pitch[6] = p.pitch[7] = -0.18;
-      p.lift = 0; p.punch = 0; p.squash = 0; p.yaw = j.yaw === undefined ? 0.4 : j.yaw;
-      if (j.turn) {
-        const t = time + (j.phase || 0) * 1.7;
-        p.yaw = Math.sin(t * 0.8) * 0.6;
-        p.lift = Math.sin(t * 2.4) * 0.008;
-        p.roll[1] = Math.sin(t * 0.7) * 0.06;
-        if (j.cheer) {
-          const hop = Math.abs(Math.sin(t * 7));
-          p.lift = hop * 0.14; p.pitch[2] = p.pitch[3] = -2.7; p.roll[2] = 0.35 - hop * 0.2; p.roll[3] = -0.35 + hop * 0.2;
-          p.pitch[6] = p.pitch[7] = -0.3 - hop * 0.4; p.pitch[8] = p.pitch[9] = (1 - hop) * 0.5; p.pitch[4] = p.pitch[5] = -(1 - hop) * 0.25;
-        }
-      }
-      const bones = p.matrices(0, 0, 0);
-      const cam = j.body ? { y: 0.92, d: 3.7, down: 0.1, fov: 0.52 } : { y: 1.33, d: 1.55, down: 0.06, fov: 0.5 };
-      const l = Math.hypot(cam.d, cam.down * cam.d);
-      return r.shot(j.canvas, [{ mesh: body, bones: bones }, { mesh: face, bones: bones, outline: false }],
-        { eye: [0, cam.y + cam.down * cam.d, cam.d], forward: [0, -cam.down * cam.d / l, -cam.d / l], fov: cam.fov }, hex(j.back));
-    }
-  }
-
   // -------------------------------------------------------------------- 4. Game
 
   class Game {
@@ -290,7 +243,7 @@
       });
       this.rockMesh = model((b) => Scenery.boulder(b, 1.1, 1, 1.05, hex('#8a8494'), 12));
 
-      TH.portraits = new Portraits(this.renderer);
+      TH.portraits = new TH.Portraits(this.renderer);
       this.menu = new TH.PauseMenu(this, host);
       this.story = new TH.Story(this, host);
       this.select = new TH.SelectScreen(host, (stage) => {
@@ -346,6 +299,8 @@
 
     buildScenery() {
       const level = this.level, rnd = dice(3);
+      SURFACE.still.grain = GRAIN[this.worldAt(0).ground] || 0.6;
+      SURFACE.still.shine = this.worldAt(0).ground === 'metal' ? 0.2 : 0;
       // Still scenery is merged into a few chunks, so far ones can be skipped.
       const chunks = [];
       const chunkAt = (x, z) => {
@@ -365,11 +320,20 @@
         const moves = def.move || def.spin || def.sink || def.shift || def.crumble || def.crate || def.breakable || def.show || def.hide || def.spring;
         const theme = def.look === 'barrier' || def.look === 'spring' || def.look === 'tile' ? this.worldAt(def.floor) : level.theme;
         const make = (b) => Scenery[def.look](b, def.size[0], def.size[1], def.size[2], theme, rnd, def);
-        if (!moves) { placed(chunkAt(def.at[0], def.at[2]), def.at, def.yaw, make); return null; }
+        if (!moves) {
+          const b = chunkAt(def.at[0], def.at[2]), from = b.data.length;
+          placed(b, def.at, def.yaw, make);
+          if (def.look !== 'island' && def.look !== 'mazefloor') Scenery.ground(b, from, def.at[1] - def.size[1] / 2, 0.8, 0.35);
+          return null;
+        }
         const key = def.look + def.size.map((v) => v.toFixed(2)).join('x') + (def.color === undefined ? '' : 'c' + def.color) + theme.name;
         return shared[key] || (shared[key] = this.stageMesh(make));
       });
-      level.decor.forEach((item) => placed(chunkAt(item.at[0], item.at[2]), item.at, item.yaw, (b) => Scenery[item.look](b, item)));
+      level.decor.forEach((item) => {
+        const b = chunkAt(item.at[0], item.at[2]), from = b.data.length;
+        placed(b, item.at, item.yaw, (m) => Scenery[item.look](m, item));
+        Scenery.ground(b, from, item.at[1], 0.7, 0.42);
+      });
       this.chunks = chunks.map((c) => {
         const mesh = this.renderer.mesh(c.b.build());
         this.meshes.push(mesh);
@@ -678,7 +642,7 @@
       const chip = document.createElement('div');
       chip.className = 'chip';
       chip.style.setProperty('--player', player.color);
-      chip.innerHTML = '<div class="face"><span></span><canvas width="96" height="96" hidden></canvas></div><div class="info"><strong></strong><span class="bar"><i></i></span><em></em></div>';
+      chip.innerHTML = '<div class="face"><canvas width="96" height="96" hidden></canvas></div><div class="info"><strong></strong><span class="bar"><i></i></span><em></em></div>';
 
       const body = this.world.addStudent(player.slot);
       const actor = {
@@ -710,10 +674,8 @@
       this.setBanner();
     }
 
-    // The flat portrait shows until the 3D one has been drawn.
     chipFace(a) {
       const p = a.player;
-      a.chip.querySelector('.face span').innerHTML = TH.portrait(p.character, p.color, a.mood);
       TH.portraits.show(a.chip.querySelector('canvas'), { character: p.character, color: p.color, back: p.color, mood: a.mood });
     }
 
@@ -1673,9 +1635,9 @@
       const still = Mat4.identity();
       const eye = this.camera.target;
       const inSight = (o) => Math.abs(o.x - eye[0]) < SIGHT && Math.abs(o.z - eye[2]) < SIGHT;
-      this.chunks.forEach((c) => { if (Math.hypot(c.x - eye[0], c.z - eye[2]) < SIGHT + 24) r.draw(c.mesh, still); });
-      r.draw(this.far, still, { shadow: false });
-      r.draw(this.clouds, Mat4.place(Math.sin(this.time * 0.03) * 6, 0, 0), { shadow: false, outline: false });
+      this.chunks.forEach((c) => { if (Math.hypot(c.x - eye[0], c.z - eye[2]) < SIGHT + 24) r.draw(c.mesh, still, SURFACE.still); });
+      r.draw(this.far, still, SURFACE.far);
+      r.draw(this.clouds, Mat4.place(Math.sin(this.time * 0.03) * 6, 0, 0), { shadow: false, outline: false, shine: 0 });
 
       world.solids.forEach((b) => {
         if (!b.model || (b.gone && !b.held) || !inSight(b)) return;
@@ -1684,7 +1646,7 @@
         if (b.def.crumble) { // shakes until it falls. No outline or shadow: there can be many
           const j = b.fuse === null ? 0 : 0.05;
           r.draw(b.model, Mat4.place(b.x + (Math.random() - 0.5) * j, b.y + (Math.random() - 0.5) * j, b.z, yaw),
-            { outline: false, shadow: false, tint: b.fuse === null ? null : [1, 0.35, 0.25, 0.35] });
+            { outline: false, shadow: false, grain: 0.6, tint: b.fuse === null ? null : [1, 0.35, 0.25, 0.35] });
           return;
         }
         if (b.def.spring) { // stretches when it has just thrown somebody up
@@ -1700,7 +1662,7 @@
         }
         const hurt = b.def.breakable && b.hits < b.def.breakable;
         r.draw(b.model, Mat4.place(mix(b.px, b.x, blend), mix(b.py, b.y, blend), mix(b.pz, b.z, blend), yaw, b.pitch, b.roll),
-          hurt ? { tint: [0.35, 0.15, 0.2, 0.3] } : b.sunk > 0.1 ? { tint: [1, 0.35, 0.1, Math.min(0.4, b.sunk * 0.2)] } : null);
+          hurt ? { grain: 0.6, tint: [0.35, 0.15, 0.2, 0.3] } : b.sunk > 0.1 ? { grain: 0.6, tint: [1, 0.35, 0.1, Math.min(0.4, b.sunk * 0.2)] } : SURFACE.moving);
       });
 
       if (this.lavaMesh) {
@@ -1710,7 +1672,7 @@
         const bob = this.lavaY + Math.sin(this.time * 0.9) * 0.06;
         const drift = Math.sin(this.time * 0.25) * 1.2;
         [[x, z], [x + ex, z], [x, z + ez], [x + ex, z + ez]].forEach((at) =>
-          r.draw(this.lavaMesh, Mat4.place(at[0] + drift, bob, at[1]), { shadow: false, outline: false }));
+          r.draw(this.lavaMesh, Mat4.place(at[0] + drift, bob, at[1]), { shadow: false, outline: false, lava: true }));
         if (Math.random() < 0.25 * Math.min(1, this.speed)) {
           const t0 = this.camera.target;
           this.particles.burst(t0[0] + (Math.random() - 0.5) * 34, this.lavaY, t0[2] + (Math.random() - 0.5) * 30, 2, [hex('#ffb03c'), hex('#ff6a2e')], 2.4, 0.22, 1.5);
@@ -1739,6 +1701,7 @@
       this.actors.forEach((a, i) => this.drawStudent(a, spots[i], dt));
       this.particles.update(dt, r);
       if (level.theme.snowfall) this.drawSnow();
+      else this.drawAir();
       this.updateBossBar();
       this.drawPops(dt);
       const t = this.camera.target;
@@ -1752,14 +1715,14 @@
         (t.a === s ? t.b : t.a).y > s.y + 1);
       a.pose.update(s, dt * this.speed, this.time, { hanging: hanging, cheer: this.clearedAt !== null, dizzy: s.reversed > 0 });
       const flash = a.hitFor > 0 && Math.floor(a.hitFor * 14) % 2;
-      const look = { outline: 0.0019, through: a.color };
+      const look = { outline: 0.0017, through: a.color, shine: 0.8 };
       if (s.ko) look.tint = [0.45, 0.47, 0.6, 0.35];
       else if (flash) look.tint = [1, 0.35, 0.3, 0.55];
       else if (s.iron > 0) look.tint = [0.75, 0.8, 0.9, 0.5];
       const bones = a.pose.matrices(p.x, p.y, p.z);
       r.draw(a.mesh, bones, look);
       const mood = a.mood === 'calm' && a.blink < 0 ? 'blink' : a.mood;
-      r.draw(this.face(a, mood), bones, { outline: false, shadow: false, through: a.color, tint: look.tint });
+      r.draw(this.face(a, mood), bones, { outline: false, shadow: false, shine: 0, through: a.color, tint: look.tint });
       if (s.ko || s.reversed > 0) { // stars, or arrows that point the wrong way round
         for (let i = 0; i < 5; i++) {
           const q = this.time * (s.ko ? 3 : -4) + i * 1.257, y = p.y + (s.ko ? 0.75 : 1.85);
@@ -1813,6 +1776,20 @@
         const wrap = (v, c) => ((v - c + size * 50) % size) - size / 2 + c;
         const x = wrap(i * 7.31 + Math.sin(this.time * 0.6 + i) * 0.7 + this.time * 0.8, t0[0]), z = wrap(i * 11.17, t0[2]), y = wrap(i * 5.73 - this.time * (1.3 + (i % 5) * 0.2), t0[1] + 5);
         this.renderer.spark(x, y, z, 0.09 + (i % 4) * 0.035, [1, 1, 1], 0.85);
+      }
+    }
+
+    // Small things in the air that suit the world: petals, embers, fireflies, dust.
+    // Fixed paths like the snow, and no part in the game.
+    drawAir() {
+      const kind = AIR[this.worldAt(0).ground] || AIR.tiles, t0 = this.camera.target, size = 24, t = this.time;
+      const night = (this.level.theme.stars || 0) > 0.2 && kind !== AIR.rock;
+      for (let i = 0; i < 42; i++) {
+        const wrap = (v, c) => ((v - c + size * 50) % size) - size / 2 + c;
+        const x = wrap(i * 7.31 + Math.sin(t * 0.5 + i) * 0.9 + t * kind.wind, t0[0]), z = wrap(i * 11.17 + Math.cos(t * 0.4 + i * 2) * 0.7, t0[2]), y = wrap(i * 5.73 + t * kind.rise * (0.7 + (i % 5) * 0.15), t0[1] + 3);
+        const fade = Math.min(1, (size / 2 - Math.abs(x - t0[0])) / 3, (size / 2 - Math.abs(z - t0[2])) / 3, (size / 2 - Math.abs(y - t0[1] - 3)) / 3);
+        const beat = night || kind.blink ? 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.6 + i * 2.4)) : 0.75;
+        this.renderer.spark(x, y, z, kind.size * (0.7 + (i % 4) * 0.2), night ? AIR.night : kind.colors[i % kind.colors.length], Math.max(0, fade) * beat * 0.8);
       }
     }
 
@@ -2137,9 +2114,22 @@
         }
         points.push(knots[n - 1]);
         const thin = 1 - 0.28 * k;   // stretched rope gets thinner
-        r.ribbon(points, 0.42 + t.flash * 0.3, color, 0.22);
-        r.ribbon(points, 0.19 * thin, ROPE.ink, 0.9);
-        r.ribbon(points, 0.12 * thin, color, 1);
+        // Halo, thin dark edge, coloured body, bright heart.
+        // The halo is a row of soft lights at even steps, so it stays round in tight bends.
+        let run = 0, next = 0;
+        for (let i = 0; i + 1 < points.length && run < 14; i++) {
+          const p = points[i], q = points[i + 1], l = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z);
+          for (; next <= run + l && l > 0; next += 0.24) { const u = (next - run) / l; r.spark(mix(p.x, q.x, u), mix(p.y, q.y, u), mix(p.z, q.z, u), 0.72 + t.flash * 0.4 + k * 0.2, color, 0.24, true); }
+          run += l;
+        }
+        r.ribbon(points, 0.185 * thin, ROPE.ink, 0.75);
+        r.ribbon(points, 0.14 * thin, color, 1);
+        r.ribbon(points, 0.1 * thin, mixColor(color, [1, 1, 1], 0.75), 0.95, true);
+        // Beads of energy that run from one student to the other.
+        for (let i = 0; i < 3; i++) {
+          const at = ((i / 3 + this.time * 0.32) % 1) * (points.length - 1), a = Math.floor(at), u = at - a, p = points[a], q = points[Math.min(a + 1, points.length - 1)];
+          r.spark(mix(p.x, q.x, u), mix(p.y, q.y, u), mix(p.z, q.z, u), 0.17, mixColor(color, [1, 1, 1], 0.6), 0.9 * Math.sin(at / (points.length - 1) * Math.PI));
+        }
 
         if (k > 0.92) {
           const p = points[1 + Math.floor(Math.random() * (points.length - 2))];

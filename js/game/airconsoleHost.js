@@ -9,7 +9,7 @@
  *   5. KeyboardInput     local test mode, two players
  *   6. PhonePreview      local test mode, controller.html in an iframe
  *   7. InputMonitor      on-screen debug view
- *   8. Start-up
+ *   8. Start-up         AirConsole, local test mode or the mobile app
  *
  * What later phases use:
  *   TetheredHigh.host.players            array of Player or null, index = slot
@@ -740,19 +740,44 @@
   });
   document.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') e.target.blur(); });
 
+  // Mobile app: one phone is screen and controller. The touch controls are
+  // controller.html in a see-through layer over the game (see mobile/web-src).
+  function startMobile() {
+    mode = 'mobile';
+    modeText.textContent = '';
+    const app = window.TetheredHigh.app;
+    const layer = document.getElementById('touchLayer');
+    host.links.touch = (source, message) => {
+      if (layer.contentWindow) layer.contentWindow.postMessage({ tetheredHigh: message }, '*');
+    };
+    window.addEventListener('message', (e) => {
+      if (e.source !== layer.contentWindow || !e.data || !e.data.tetheredHigh) return;
+      const msg = e.data.tetheredHigh;
+      if (msg.t === 'hello') host.join('touch', 'You');
+      host.receive('touch', msg);
+    });
+    host.adBreak = () => app.adBreak();
+    app.onSystemPause = (on) => host.emit('systemPause', null, on);
+    layer.src = 'controller.html?overlay=1';
+  }
+
   // AirConsole always runs games inside its own page. Add ?local=1 to skip it.
   const framed = window.parent !== window;
   const forceLocal = new URLSearchParams(window.location.search).has('local');
-  if (framed && !forceLocal && typeof AirConsole !== 'undefined') {
+  if (window.TetheredHigh.platform === 'mobile') {
+    startMobile();
+  } else if (framed && !forceLocal && typeof AirConsole !== 'undefined') {
     modeText.textContent = 'Connecting to AirConsole';
     // The Phone Test app's stand-in for the SDK says so. The real AirConsole never does.
     host.testing = AirConsole.LOCAL_TEST === true;
     startAirConsole(host, () => {
-      if (mode === 'local') KEYS.forEach((_, i) => host.leave('key:' + i)); // slow start
       mode = 'airconsole';
       modeText.textContent = '';
     });
-    setTimeout(startLocalMode, AIRCONSOLE_WAIT_MS);
+    // A slow connection only gets a message. The test tools never open on the real AirConsole.
+    setTimeout(() => {
+      if (mode === 'starting') modeText.textContent = 'Still connecting to AirConsole. Please wait.';
+    }, AIRCONSOLE_WAIT_MS);
   } else {
     startLocalMode();
   }

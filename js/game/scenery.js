@@ -31,6 +31,16 @@
   const KEYS = ['#e8604c', '#3f9fd8', '#f3c74f', '#58b368'].map(hex);
 
   const Scenery = {
+    // Darkens the foot of everything built since "from" (a position in b.data), as if
+    // less light gets in where it meets the floor. foot: height of the floor.
+    ground(b, from, foot, high, amount) {
+      const d = b.data;
+      for (let i = from; i < d.length; i += 15) {
+        const t = Math.max(0, Math.min(1, (d[i + 1] - foot) / high)), k = 1 - amount * (1 - t) * (1 - t) * (1 - d[i + 9]);
+        d[i + 6] *= k; d[i + 7] *= k; d[i + 8] *= k;
+      }
+    },
+
     // ------------------------------------------------------------------ floors
 
     // Slab with cut corners along its edges. y is the top.
@@ -65,7 +75,7 @@
       this.rim(w, d, 0.95, rnd, (x, z, yaw, size) => {
         const r = size * 0.58, drop = (long || 0.35) * (0.5 + rnd());
         b.at(x, y - 0.02, z, yaw, 0, 0);
-        b.round(() => b.ball(0, -drop * 0.3, -0.06, r, 0.1 + drop * 0.75, 0.17, 8, 5, tone(color, 0.96 + rnd() * 0.05)));
+        b.round(() => b.ball(0, -drop * 0.3, -0.06, r, 0.1 + drop * 0.75, 0.17, 10, 6, tone(color, 0.96 + rnd() * 0.05)));
       });
       b.origin();
       b.outline = 1;
@@ -110,12 +120,16 @@
         const p = (i, j) => [x + c * i * sx / 2 + s * j * sz / 2, y, z - s * i * sx / 2 + c * j * sz / 2];
         b.quad(p(-1, 1), p(1, 1), p(1, -1), p(-1, -1), color);
       };
-      const blot = (x, z, r, color, lift, n, wobble) => {
-        const y = top + (lift || 0.005), k = n || 12, rr = [];
+      // fade: the patch melts into this floor colour at its edge.
+      let layer = 0;
+      const blot = (x, z, r, color, lift, n, wobble, fade) => {
+        // Every soft patch gets its own hair-thin layer, so overlaps never flicker.
+        if (fade) r = Math.max(0.05, Math.min(r, w / 2 - 0.16 - Math.abs(x), d / 2 - 0.16 - Math.abs(z)));
+        const y = top + (lift || 0.005) + (fade ? (layer++ % 12) * 0.0006 : 0), k = n || 12, rr = [];
         for (let i = 0; i < k; i++) rr.push(r * (1 - (wobble || 0) * rnd()));
         for (let i = 0; i < k; i++) {
           const a = i / k * TAU, e = (i + 1) / k * TAU, q = rr[(i + 1) % k];
-          b.tri([x, y, z], [x + Math.sin(a) * rr[i], y, z + Math.cos(a) * rr[i]], [x + Math.sin(e) * q, y, z + Math.cos(e) * q], color);
+          b.tri([x, y, z], [x + Math.sin(a) * rr[i], y, z + Math.cos(a) * rr[i]], [x + Math.sin(e) * q, y, z + Math.cos(e) * q], color, fade, fade);
         }
       };
       const some = (n, edge) => { for (let i = 0; i < n; i++) if (w > 3 && d > 3) edge((rnd() - 0.5) * (w - 1.7), (rnd() - 0.5) * (d - 1.7), i); };
@@ -152,14 +166,14 @@
           this.slab(b, w, d, top, 0.26, hex('#a8dcf0'), hex('#7cbfe0'), 0.1);
           flatOn(() => {
             some(Math.round(area / 9), (x, z) => paint(x, z, 0.6 + rnd() * 1.6, 0.07, hex('#e8faff'), 0.007, 0.6));
-            some(Math.round(area / 22), (x, z) => blot(x, z, 0.5 + rnd() * 0.7, hex('#c2ebf8'), 0.005, 10, 0.4));
+            some(Math.round(area / 22), (x, z) => blot(x, z, 0.7 + rnd() * 0.9, hex('#cdf1fb'), 0.005, 18, 0.2, hex('#a8dcf0')));
           });
           this.rim(w, d, 1.5, rnd, (x, z, yaw) => { const l = 0.3 + rnd() * 0.6; b.lathe(x * 0.99, z * 0.99, [[0, top - 0.3 - l], [0.09, top - 0.2]], 6, hex('#d6f3fc')); });
           return;
         }
         this.slab(b, w, d, top, 0.26, A, B, 0.1);
         this.drips(b, w, d, top, A, rnd, 0.3);
-        flatOn(() => some(Math.round(area / 11), (x, z) => blot(x, z, 0.4 + rnd() * 0.9, tone(B, 0.98 + rnd() * 0.04), 0.005, 12, 0.35)));
+        flatOn(() => some(Math.round(area / 11), (x, z) => blot(x, z, 0.7 + rnd() * 1.1, tone(B, 0.98 + rnd() * 0.04), 0.005, 18, 0.2, A)));
         return;
       }
       if (theme.ground === 'grass' || theme.ground === 'earth') {
@@ -168,7 +182,7 @@
         this.slab(b, w, d, top, 0.22, A, edge, 0.1);
         this.drips(b, w, d, top, tone(edge, 0.97), rnd, grass ? 0.42 : 0.3);
         flatOn(() => {
-          some(Math.round(area / 9), (x, z) => blot(x, z, 0.5 + rnd() * 1, tone(rnd() < 0.5 ? B : A, rnd() < 0.5 ? 1.05 : 0.97), 0.005, 12, 0.35));
+          some(Math.round(area / 9), (x, z) => blot(x, z, 0.8 + rnd() * 1.2, tone(rnd() < 0.5 ? B : A, rnd() < 0.5 ? 1.10 : 0.94), 0.005, 18, 0.2, A));
           if (!grass) some(Math.round(area / 26), (x, z) => [0, 1, 2].forEach((i) => blot(x + (i - 1) * 0.16, z - Math.abs(i - 1) * -0.08, 0.1, tone(B, 0.82), 0.008, 8))); // footprints
         });
         b.outline = 0;
@@ -219,7 +233,7 @@
         this.slab(b, w, d, top, 0.17, A, B, 0.09);
         this.drips(b, w, d, top, A, rnd, 0.5);
         flatOn(() => {
-          some(Math.round(area / 14), (x, z) => blot(x, z, 0.5 + rnd() * 0.7, tone(A, 1.05), 0.005, 12, 0.3));
+          some(Math.round(area / 14), (x, z) => blot(x, z, 0.7 + rnd() * 0.8, tone(A, 1.07), 0.005, 18, 0.2, A));
           some(Math.round(area / 2.2), (x, z, i) => paint(x, z, 0.2, 0.06, PARTY[i % 5], 0.011, rnd() * 3));
         });
         return;
@@ -814,44 +828,21 @@
         const x = p[0], z = p[1], y = low ? B.low - 17 - rnd() * 8 : B.low - 4 + rnd() * (18 + B.top - B.low), s = 1.6 + rnd() * 2.2;
         const c = mixColor(T.cloud, T.skyLow, rnd() * 0.4);
         [[0, 0, 0, 1], [1.3, -0.15, 0.2, 0.72], [-1.25, -0.2, -0.1, 0.66], [0.5, 0.45, -0.3, 0.6], [-0.5, 0.3, 0.3, 0.55]].forEach((q) =>
-          b.orb(x + q[0] * s, y + q[1] * s, z + q[2] * s, s * q[3] * 1.15, s * q[3] * 0.72, s * q[3], c, 8, 6));
+          b.orb(x + q[0] * s, y + q[1] * s, z + q[2] * s, s * q[3] * 1.15, s * q[3] * 0.72, s * q[3], c, 11, 8));
       }
       b.glow = 0;
       b.outline = 1;
     },
 
     // Wide glowing sheet. Moves up and down with the lava level.
+    // One flat sheet. The flow, the crust and the glow are drawn by the lava shader.
     lava(b) {
-      const rnd = dice(23), step = 7, span = 14, points = {};
-      const flow = ['#d9541f', '#d24c1d', '#de5c22', '#cf481c'].map(hex);
-      const at = (i, j) => {
-        const key = i + ',' + j;
-        if (!points[key]) {
-          const loose = Math.abs(j) < span && Math.abs(i) < span ? 1 : 0;
-          points[key] = [(i + (rnd() - 0.5) * 0.7 * loose) * step, (rnd() - 0.5) * 0.4 * loose - 0.25, (j + (rnd() - 0.5) * 0.7 * loose) * step];
-        }
-        return points[key];
-      };
-      b.glow = 0.85;
+      const half = 98;
       b.outline = 0;
-      for (let i = -span; i < span; i++) {
-        for (let j = -span; j < span; j++) {
-          const p = at(i, j + 1), q = at(i + 1, j + 1), r = at(i + 1, j), t = at(i, j), c = flow[Math.floor(rnd() * 4)];
-          b.quad(p, q, r, t, c);
-          const kind = rnd(), x = (p[0] + r[0]) / 2, z = (p[2] + r[2]) / 2, size = 0.7 + rnd() * 1.5;
-          const pool = (y, k, color) => {
-            const rr = []; for (let n = 0; n < 12; n++) rr.push(size * k * (0.75 + rnd() * 0.35));
-            for (let n = 0; n < 12; n++) { const a = n / 12 * TAU, e = (n + 1) / 12 * TAU, u = rr[(n + 1) % 12]; b.tri([x, y, z], [x + Math.sin(a) * rr[n] * 1.4, y, z + Math.cos(a) * rr[n]], [x + Math.sin(e) * u * 1.4, y, z + Math.cos(e) * u], color); }
-          };
-          if (kind < 0.2) { pool(0.02, 1.3, hex('#ec7429')); pool(0.04, 0.8, hex('#ffae45')); }
-          else if (kind > 0.78) { pool(0.04, 1.25, hex('#8a2d22')); pool(0.07, 1.05, hex('#6e2a28')); }
-        }
-      }
-      b.glow = 0;
+      b.quad([-half, -0.12, half], [half, -0.12, half], [half, -0.12, -half], [-half, -0.12, -half], hex('#d9541f'));
       b.outline = 1;
     },
 
-    // Big far-off things. Each world has its own list.
     backdrop(b, level) {
       const T = level.theme, B = level.bounds, rnd = dice(7), low = B.low;
       const far = (n, clear, make) => { for (let i = 0; i < n; i++) { const p = this.outside(level, rnd, clear); if (p) make(p[0], p[1], i); } b.origin(); b.glow = 0; b.outline = 1; };
